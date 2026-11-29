@@ -211,3 +211,21 @@ SELECT username, account_status, lock_date, profile FROM dba_users WHERE usernam
 - **Propósito (para qué lo necesitaba):** diagnosticar cada incidente con evidencia antes de tocar nada, aplicar la intervención más pequeña y validar desde la aplicación.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** 08-diagnostico.sql, con C##OPS_RO, muestra quién espera y por culpa de quién, la fila exacta, los bloqueos TX/TM, el undo del bloqueador, el historial de ASH, los servicios que existen pero no están arrancados y las cuentas no OPEN con su perfil. KILL SESSION termina solo la sesión bloqueadora; su UPDATE sin confirmar se deshace y la sesión que esperaba continúa. START_SERVICE vuelve a anunciar el servicio al listener y SAVE STATE hace que vuelva tras un reinicio. ACCOUNT UNLOCK desbloquea solo la cuenta de la aplicación, que estaba en LOCKED (bloqueo manual) y no en LOCKED(TIMED). La consulta del alert log muestra a qué hora se paró y se arrancó el servicio y el KILL.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** los 17 archivos docs/bitacora/lab6/evidencia/script/20261129T0901*-0903*_08-*.script.log (ticket, diagnóstico, intervención y validación de cada incidente)
+
+## Entrada 10 · Parte J
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (script del kit y control de seguridad del enunciado, sin cambios)
+bash scripts/lab6/09-verificacion-final.sh | tee "$EVID_LAB6/script/$(ts)_09-verificacion-final.script.log"
+git ls-files | grep -E "\.env$|backups/|\.(dbf|ctl|arc|bkp)$" || echo "Nada sensible en Git"
+grep -rniE "(pwd|password|identified by) *= *\"?[A-Za-z0-9]" scripts docs | grep -v "\.env.example" || echo "Sin contraseñas en claro"
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte J (J.1 y J.2). Las respuestas de lab6-respuestas.md y los postmortems los escribí yo; el agente me pasó mis cifras de cada evidencia, ordenadas en un archivo de notas fuera del repositorio.
+- **Propósito (para qué lo necesitaba):** comprobar en la base y en el repositorio todo lo que pide el laboratorio antes del Pull Request, y que no subo ningún secreto ni archivo de la base.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 09-verificacion-final.sh hace unas cuarenta comprobaciones de solo lectura agrupadas por Parte (copia, estados, servicio, cuentas, tablespace, roles, objetos, evidencias) y aplica las reglas de autoría (código de alumno, lab6-ia.md, archivos de agente, commits con coautor de IA, marcas de texto generado y cabeceras). El primer grep busca archivos prohibidos versionados (.env, backups, datafiles, control files, archivados y piezas RMAN) y el segundo, contraseñas escritas en claro en scripts y docs.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T092354Z_09-verificacion-final.script.log
