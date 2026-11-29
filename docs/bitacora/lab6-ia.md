@@ -92,3 +92,21 @@ bash scripts/lab6/03-sesiones.sh | tee "$EVID_LAB6/script/$(ts)_03-sesiones.scri
 - **Propósito (para qué lo necesitaba):** crear el servicio de la aplicación de matrículas y su cuenta local, y seguir una sesión de principio a fin para cancelarla y terminarla.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** 03-servicio.sql crea y arranca academia_app con DBMS_SERVICE si no existe, muestra los servicios que existen (DBA_SERVICES) y los arrancados (V$ACTIVE_SERVICES), y guarda el estado de la PDB para que el servicio vuelva tras un reinicio. 03-cuenta-app.sh lee la contraseña de config/.env y crea APP_ACADEMIA como cuenta local, con CREATE SESSION, SELECT/UPDATE directos sobre ACA_ESTUDIANTES y cuota 0. 03-sesiones.sh conecta la aplicación por el listener, la identifica con módulo, acción y cliente, deja un UPDATE sin confirmar, la observa uniendo V$SESSION, V$PROCESS y V$TRANSACTION, le aplica CANCEL SQL (cae la llamada, la transacción sigue) y después KILL SESSION (se deshace el UPDATE), y comprueba qué ve SYSOPER.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T084944Z_03-servicio.script.log , docs/bitacora/lab6/evidencia/script/20261129T084945Z_03-cuenta-app.script.log , docs/bitacora/lab6/evidencia/script/20261129T084946Z_03-sesiones.script.log
+
+## Entrada 5 · Parte E
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (scripts del kit, sin cambios)
+bash scripts/lab6/04-tres-miradas.sh | tee "$EVID_LAB6/script/$(ts)_04-tres-miradas.script.log"
+bash scripts/ops/ro.sh scripts/lab6/04-diccionario.sql
+bash scripts/ops/sysdba.sh scripts/lab6/04-deltas.sql "$EVID_LAB6/script/$(ts)_04-deltas.script.log"
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte E (E.1, E.2 y E.3); preguntas 9 y 10.
+- **Propósito (para qué lo necesitaba):** comparar lo que ve la misma consulta según la identidad y el contenedor, ver de dónde salen las vistas del diccionario y medir una carga con deltas.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 04-tres-miradas.sh ejecuta la misma consulta (USER_TABLES, ALL_TABLES, ALL_USERS, DBA_USERS, CDB_USERS y V$DATAFILE) con C##OPS_RO en la raíz, con C##OPS_RO en FREEPDB1 y con APP_ACADEMIA por academia_app. 04-diccionario.sql cuenta las X$, V$ y GV$, muestra que V$INSTANCE es GV$INSTANCE filtrada por instancia, que V$SESSION y DBA_USERS son sinónimos públicos, busca las vistas de cuotas en DBA_TAB_COMMENTS y DBA_COL_COMMENTS y lista el CONTAINER_DATA de C##OPS_RO. 04-deltas.sql toma dos fotos de DB time, DB CPU, lecturas lógicas y ejecuciones antes y después de 10 recorridos completos de TIENDASUR.PEDIDO y las resta.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T085118Z_04-tres-miradas.script.log , docs/bitacora/lab6/evidencia/spool/20261129T085133Z_04-diccionario.spool.log , docs/bitacora/lab6/evidencia/script/20261129T085135Z_04-deltas.script.log
