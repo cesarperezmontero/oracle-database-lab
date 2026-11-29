@@ -1,0 +1,25 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:00:40Z origen=t6/C03_provocar
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7057216
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF
+
+PL/SQL procedure successfully completed.
+
+Table created.
+
+System altered.
+
+== 5 000 fichas de cliente con la versión de producción (literales) ... ==
+
+PL/SQL procedure successfully completed.
+
+MODO       LLAMADAS   MS_TOTAL MS_POR_FICHA
+-------- ---------- ---------- ------------
+LITERAL        5000       4860          .97
+
+1 row selected.
+

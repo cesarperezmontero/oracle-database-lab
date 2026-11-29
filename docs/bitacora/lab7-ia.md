@@ -47,3 +47,24 @@ t6 fra
 - **Propósito (para qué lo necesitaba):** medir el throughput y la latencia de la web con 1, 8 y 2 sesiones, ver si el cuello de botella es la CPU y registrar la línea base del panel.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** provocar lanza la aplicación T6_APP con 1 sesión durante 20 s y con 8 sesiones durante 40 s. Cada llamada anota su latencia en T6.APP_LOG. entender calcula por tanda las llamadas por segundo y los percentiles 50 y 95 con PERCENTILE_CONT. diagnosticar compara las muestras de ASH de cada tanda con CPU_COUNT (AAS) y agrupa por evento. solucionar repite la carga con 2 sesiones y guarda en T6.LINEA_BASE el sql_id, el plan, los ms, la CPU y las lecturas por ejecución del panel, sacados de V$SQLSTATS. validar compara 2 con 8 sesiones (throughput y p95) y comprueba la línea base. observar aplica la ley de Little: llamadas/s × latencia media ≈ sesiones. t6 fra mira la ocupación de la FRA.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261129T135733Z_C01_provocar.txt, …135734Z_C01_entender.txt, …135735Z_C01_diagnosticar.txt, …135817Z_C01_solucionar.txt, …135818Z_C01_validar.txt y …135819Z_C01_observar.txt
+
+## Entrada 3 · Parte C
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (los scripts son los del kit, sin cambios)
+for c in C03 C04; do
+  for f in provocar entender diagnosticar solucionar validar observar; do caso "$c" "$f"; done
+  t6 fra
+done
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte C, casos C03 y C04 (las seis fases de cada uno).
+- **Propósito (para qué lo necesitaba):** medir el coste de los literales frente a las variables de enlace y a CURSOR_SHARING = FORCE (C03), y encontrar por qué el informe mensual escribe en TEMP (C04).
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):**
+  - **C03.** provocar vacía la shared pool y pide 5000 fichas de cliente concatenando el id en el texto. entender cuenta los cursores que deja en V$SQL, uno por valor. diagnosticar saca los hard parses y el tiempo de análisis de la sesión, agrupa V$SQL por FORCE_MATCHING_SIGNATURE (misma firma, 5000 SQL_ID) y mira V$SYS_TIME_MODEL de la PDB. solucionar repite las 5000 fichas con una variable de enlace. validar compara hard parses, tiempo y cursores. observar repite la versión con literales con ALTER SESSION SET cursor_sharing = FORCE y enseña el texto con :"SYS_B_0".
+  - **C04.** provocar crea la cuenta de informes T6_INF y un disparador AFTER LOGON que le pone workarea_size_policy = MANUAL y sort_area_size = 1 MB, y lanza el ranking de 1 000 000 de pedidos. diagnosticar lee V$SQL_WORKAREA (memoria óptima, usada y si fue OPTIMAL u ONE PASS), DBA_TRIGGERS y V$PGASTAT. solucionar borra el disparador y lanza el informe completo y el TOP 100 con la PGA automática. validar y observar comparan bloques de TEMP, tiempo y tipo de pasada.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261129T1400xxZ_C03_<fase>.txt (de 140040Z_C03_provocar a 140048Z_C03_observar) y docs/bitacora/lab7/evidencia/casos/20261129T1401xxZ_C04_<fase>.txt (de 140101Z_C04_provocar a 140108Z_C04_observar)
