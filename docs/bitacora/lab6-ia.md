@@ -54,3 +54,23 @@ SELECT REGEXP_SUBSTR(message_text,'ORA-[0-9]{5}') err, COUNT(*) n FROM v$diag_al
 - **Propósito (para qué lo necesitaba):** ejecutar la lista de turno y la revisión del mantenimiento automático, y saber de qué errores se componía el recuento de 24 h.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** turno.sql responde, con C##OPS_RO y sin cambiar nada, a siete preguntas fijas: contenedor e identidad, estado de la instancia y la base, PDB abiertas, errores ORA- del alert log en 24 h, tablespaces por encima del 85 % de su máximo, sesiones bloqueadas y alertas pendientes. 01-automatizacion.sql, por el servicio de la PDB, lista las tareas de AutoTask, las ventanas del Scheduler con su hora y duración, los umbrales de espacio de MMON, la configuración de AWR y los trabajos del Scheduler. La consulta auxiliar cuenta los mensajes del alert log (en su versión XML) de las últimas 24 h que contienen ORA- y los agrupa por número de error.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T075834Z_01-turno.script.log y docs/bitacora/lab6/evidencia/spool/20261129T075852Z_01-automatizacion.spool.log
+
+## Entrada 3 · Parte C
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+omite el tiempo realista
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (scripts del kit, sin cambios)
+bash scripts/lab6/02-pfile-so.sh preparar
+bash scripts/ops/sysdba.sh scripts/lab6/02-parametros.sql "$EVID_LAB6/script/$(ts)_02-parametros.script.log"
+bash scripts/lab6/02-pfile-so.sh comparar
+bash scripts/lab6/02-estados-pdb.sh | tee "$EVID_LAB6/script/$(ts)_02-estados-pdb.script.log"
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte C (C.1, C.2 y C.3); preguntas 3, 4 y 5.
+- **Propósito (para qué lo necesitaba):** hacer la red de seguridad de los parámetros, probar SCOPE y RESET, pasar FREEPDB1 por sus estados y comprobar SAVE STATE con dos reinicios.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 02-pfile-so.sh crea dentro del volumen la carpeta lab6 para los PFILE y después los copia a la evidencia. 02-parametros.sql guarda dos PFILE (desde el SPFILE y desde la memoria), clasifica los parámetros en estáticos, inmediatos y diferidos, provoca ORA-02095, pone db_files=250 solo en el SPFILE, lo deshace con RESET y provoca ORA-65040 desde la PDB. 02-estados-pdb.sh abre FREEPDB1 en READ ONLY (ORA-16000 y ORA-65019, y luego FORCE), en RESTRICTED (ORA-01035 para C##OPS_RO), descarta el estado guardado y reinicia (queda MOUNTED, con ORA-01109); después la abre, guarda el estado, reinicia otra vez y valida el arranque con validar-arranque.sql.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T084058Z_02-parametros.script.log y docs/bitacora/lab6/evidencia/script/20261129T084601Z_02-estados-pdb.script.log
