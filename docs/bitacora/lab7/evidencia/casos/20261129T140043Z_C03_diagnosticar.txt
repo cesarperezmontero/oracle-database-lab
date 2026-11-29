@@ -1,0 +1,35 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:00:43Z origen=t6/C03_diagnosticar
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7058440
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF
+== 1 · La sesión: cuántos análisis completos (hard parse) y cuánto tiempo de análisis ==
+
+MODO       LLAMADAS HARD_PARSES MS_ANALISIS PCT_TIEMPO_ANALIZANDO
+-------- ---------- ----------- ----------- ---------------------
+LITERAL        5000        5033        4060                    84
+
+1 row selected.
+
+== 2 · La firma: textos distintos que serían IGUALES con variables (FORCE_MATCHING_SIGNATURE) ==
+
+          FIRMA_FORCE SQL_IDS_DISTINTOS EJECUCIONES
+--------------------- ----------------- -----------
+ 14573098645096361820              5000        5000
+
+1 row selected.
+
+== 3 · El modelo de tiempo de la PDB: el análisis completo pesa en el DB time ==
+
+STAT_NAME                          SEGUNDOS
+-------------------------------- ----------
+DB time                              526.46
+parse time elapsed                    22.27
+hard parse elapsed time               20.59
+
+3 rows selected.
+
+-- Lectura: una firma con miles de SQL_ID ejecutados una vez = la aplicación no usa variables de enlace.

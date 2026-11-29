@@ -1,0 +1,80 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:57:54Z origen=INC-607_arreglo
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7089309
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Sun Nov 29 14:57:54 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+14:57:54 E018 SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+14:57:54 E018 SYS@FREE> PROMPT == 1 · Diagnóstico: la línea base que se aplica a la sentencia ==
+== 1 · Diagnóstico: la línea base que se aplica a la sentencia ==
+14:57:54 E018 SYS@FREE> COLUMN plan_name FORMAT A32
+14:57:54 E018 SYS@FREE> COLUMN origin FORMAT A30
+14:57:54 E018 SYS@FREE> SELECT sql_handle, plan_name, enabled, accepted, fixed, origin, TO_CHAR(created, 'HH24:MI:SS') AS creada FROM dba_sql_plan_baselines WHERE sql_text LIKE 'SELECT /* t6_inc607_historial */%';
+
+SQL_HANDLE		       PLAN_NAME			ENA ACC FIX ORIGIN			   CREADA
+------------------------------ -------------------------------- --- --- --- ------------------------------ --------
+SQL_68ec219200df8fe9	       SQL_PLAN_6jv11k80dz3z995a18d93	YES YES YES MANUAL-LOAD-FROM-CURSOR-CACHE  14:57:21
+
+14:57:54 E018 SYS@FREE> PROMPT == 2 · Qué elegiría el optimizador SIN la línea base (solo en esta sesión) ==
+== 2 · Qué elegiría el optimizador SIN la línea base (solo en esta sesión) ==
+14:57:54 E018 SYS@FREE> ALTER SESSION SET optimizer_use_sql_plan_baselines = FALSE;
+
+Session altered.
+
+14:57:54 E018 SYS@FREE> EXPLAIN PLAN FOR SELECT /* t6_inc607_historial */ COUNT(*), SUM(p.importe) FROM t6.pedido p WHERE p.id_cliente = :c;
+
+Explained.
+
+14:57:54 E018 SYS@FREE> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(format => 'BASIC +ROWS +COST'));
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 3753295838
+
+---------------------------------------------------------------------------------------
+| Id  | Operation			     | Name		 | Rows  | Cost (%CPU)|
+---------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT		     |			 |     1 |    13   (0)|
+|   1 |  SORT AGGREGATE 		     |			 |     1 |	      |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| PEDIDO		 |    10 |    13   (0)|
+|   3 |    INDEX RANGE SCAN		     | IX_T6_PED_CLIENTE |    10 |     3   (0)|
+---------------------------------------------------------------------------------------
+
+10 rows selected.
+
+14:57:54 E018 SYS@FREE> ALTER SESSION SET optimizer_use_sql_plan_baselines = TRUE;
+
+Session altered.
+
+14:57:54 E018 SYS@FREE> PROMPT == 3 · Arreglo mínimo (RB-4, marcha atrás): quitar la línea base FIXED del recorrido completo ==
+== 3 · Arreglo mínimo (RB-4, marcha atrás): quitar la línea base FIXED del recorrido completo ==
+14:57:54 E018 SYS@FREE> VARIABLE n NUMBER
+14:57:54 E018 SYS@FREE> EXEC :n := DBMS_SPM.DROP_SQL_PLAN_BASELINE(sql_handle => 'SQL_68ec219200df8fe9', plan_name => 'SQL_PLAN_6jv11k80dz3z995a18d93')
+
+PL/SQL procedure successfully completed.
+
+14:57:54 E018 SYS@FREE> PRINT n
+
+	 N
+----------
+	 1
+
+14:57:54 E018 SYS@FREE> SELECT COUNT(*) AS lineas_base_que_quedan FROM dba_sql_plan_baselines WHERE sql_text LIKE 'SELECT /* t6_inc607_historial */%';
+
+LINEAS_BASE_QUE_QUEDAN
+----------------------
+		     0
+
+14:57:54 E018 SYS@FREE> EXIT
+Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
