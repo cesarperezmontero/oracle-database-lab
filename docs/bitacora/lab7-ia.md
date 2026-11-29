@@ -179,3 +179,26 @@ ALTER INDEX t6.ix_t6_cli_email_upper VISIBLE;
   - INC-607: 145722Z_INC-607_romper.txt, 145723Z_INC-607_verificar.txt, 145753Z_INC-607_arreglo.txt y 145755Z_INC-607_verificar.txt;
   - INC-612: 145802Z_INC-612_romper.txt, 145804Z_INC-612_verificar.txt, 145842Z_INC-612_arreglo.txt y 145845Z_INC-612_verificar.txt;
   - y las herramientas t6 en docs/bitacora/lab7/evidencia/herramientas/ de 20261129T1455xxZ a 1458xxZ.
+
+## Entrada 8 · Parte H
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+Sacarlos del índice (Recommended)
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente
+bash scripts/lab7/09-verificacion-final.sh > /tmp/l7_09_seco.txt     # ensayo: 1 FALLO por 4 PFILE .ora de los Labs 4 y 6
+git rm --cached docs/bitacora/lab4/evidencia/config/initFREE_lab4.ora docs/bitacora/lab4/evidencia/config/initFREE_lab4_memoria.ora \
+  docs/bitacora/lab6/evidencia/config/20261129T084100Z_02-init_desde_memoria.ora docs/bitacora/lab6/evidencia/config/20261129T084100Z_02-init_desde_spfile.ora
+echo 'docs/bitacora/lab*/evidencia/config/*.ora' >> .gitignore
+bash scripts/lab7/09-verificacion-final.sh | tee docs/bitacora/lab7/evidencia/09-verificacion-final.txt
+git grep -c -F -- "$valor"; git log --all -p | grep -c -F -- "$valor"   # para cada contraseña de config/.env
+git log lab6-final..HEAD --format='%an <%ae>' | sort | uniq -c
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte H (H.1 verificación final y preparación del commit y del PR).
+- **Propósito (para qué lo necesitaba):** comprobar la entrega como lo hará el profesor y dejarla en TODO OK sin nada sensible en Git.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** el ensayo de la verificación dio un único FALLO, «hay archivos de la base o trazas en Git», porque el script del Lab 7 trata los .ora como archivos de la base. Eran los PFILE que entregué como evidencia en los Labs 4 y 6. git rm --cached los quita del índice sin borrarlos del disco, y siguen en las etiquetas lab4-final y lab6-final. La línea del .gitignore evita que vuelvan a entrar. La verificación definitiva dice TODO OK y queda en la evidencia 09. Los git grep y git log -p con el valor de cada contraseña dan 0 en el árbol y en el historial. El último git log confirma que todos los commits del Lab 7 son míos.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/09-verificacion-final.txt
