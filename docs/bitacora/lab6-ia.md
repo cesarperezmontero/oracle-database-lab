@@ -110,3 +110,27 @@ bash scripts/ops/sysdba.sh scripts/lab6/04-deltas.sql "$EVID_LAB6/script/$(ts)_0
 - **Propósito (para qué lo necesitaba):** comparar lo que ve la misma consulta según la identidad y el contenedor, ver de dónde salen las vistas del diccionario y medir una carga con deltas.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** 04-tres-miradas.sh ejecuta la misma consulta (USER_TABLES, ALL_TABLES, ALL_USERS, DBA_USERS, CDB_USERS y V$DATAFILE) con C##OPS_RO en la raíz, con C##OPS_RO en FREEPDB1 y con APP_ACADEMIA por academia_app. 04-diccionario.sql cuenta las X$, V$ y GV$, muestra que V$INSTANCE es GV$INSTANCE filtrada por instancia, que V$SESSION y DBA_USERS son sinónimos públicos, busca las vistas de cuotas en DBA_TAB_COMMENTS y DBA_COL_COMMENTS y lista el CONTAINER_DATA de C##OPS_RO. 04-deltas.sql toma dos fotos de DB time, DB CPU, lecturas lógicas y ejecuciones antes y después de 10 recorridos completos de TIENDASUR.PEDIDO y las resta.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T085118Z_04-tres-miradas.script.log , docs/bitacora/lab6/evidencia/spool/20261129T085133Z_04-diccionario.spool.log , docs/bitacora/lab6/evidencia/script/20261129T085135Z_04-deltas.script.log
+
+## Entrada 6 · Parte F
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hehco
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (scripts del kit, sin cambios)
+bash scripts/ops/sysdba.sh scripts/lab6/05-almacenamiento.sql "$EVID_LAB6/script/$(ts)_05-almacenamiento.script.log"
+bash scripts/lab6/05-resumable.sh | tee "$EVID_LAB6/script/$(ts)_05-resumable.script.log"
+bash scripts/ops/sysdba.sh scripts/lab6/05-hwm-shrink.sql "$EVID_LAB6/script/$(ts)_05-hwm-shrink.script.log"
+```
+```sql
+-- Consulta auxiliar (sin evidencia) para medir cuánto duró la suspensión
+SELECT TO_CHAR(originating_timestamp,'HH24:MI:SS.FF3') t, SUBSTR(message_text,1,110) msg FROM v$diag_alert_ext
+ WHERE message_text LIKE '%resumable session%' AND originating_timestamp > SYSTIMESTAMP - INTERVAL '30' MINUTE
+ ORDER BY originating_timestamp;
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte F (F.1, F.2 y F.3); preguntas 11 a 14.
+- **Propósito (para qué lo necesitaba):** crear el tablespace del histórico con techo, provocar los errores de cuota, convertir un fallo de espacio en una pausa y recuperar espacio con SHRINK.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 05-almacenamiento.sql crea TBS_ACADEMIA_HIST (10 MB, AUTOEXTEND de 5 MB, máximo 40 MB), lo mide de tres formas (asignado, libre y máximo), lista los segmentos de TBS_ACADEMIA, crea CARGA_HIST sin contraseña y sin cuota (ORA-01950 en el primer INSERT por la creación diferida), le da 2 MB (ORA-01536 con 5000 filas), prueba una cuota sobre TEMP (ORA-30041) y fija el umbral de MMON en 80/95. 05-resumable.sh lanza la carga de 20 000 filas desde la aplicación con RESUMABLE; la sentencia se suspende por la cuota, el DBA la amplía a 30 MB y la carga termina sola. 05-hwm-shrink.sql borra el 90 %, muestra que el segmento no encoge y lo compacta con ENABLE ROW MOVEMENT y SHRINK SPACE. La consulta auxiliar lee del alert log la hora de la suspensión y la de la reanudación.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T085343Z_05-almacenamiento.script.log , docs/bitacora/lab6/evidencia/script/20261129T085351Z_05-resumable.script.log , docs/bitacora/lab6/evidencia/script/20261129T085409Z_05-hwm-shrink.script.log
