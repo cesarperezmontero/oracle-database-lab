@@ -1,0 +1,11 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T09:03:46Z origen=08-inc603-validacion
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T08:46:47 scn=7020381
+ROLE
+--------------------
+ROL_APP_ACADEMIA
+1 row selected. 
+ESTUDIANTES
+-----------
+      17600
+1 row selected. 
+1 row updated.

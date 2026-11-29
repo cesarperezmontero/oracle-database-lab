@@ -1,0 +1,22 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T09:02:59Z origen=08-inc602-validacion
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T08:46:47 scn=7020319
+Service "academia_app" has 1 instance(s).
+  Instance "FREE", status READY, has 1 handler(s) for this service...
+ROLE
+--------------------
+ROL_APP_ACADEMIA
+1 row selected. 
+ESTUDIANTES
+-----------
+      17600
+1 row selected. 
+1 row updated.
+Rollback complete.
+-- Ya no puede insertar en el histórico (el permiso temporal de la Parte F se retiró): error esperado
+Error starting at line : 12 File @ file:/home/cesarpm/oracle-database-lab/scripts/lab6/06-app-sigue.sql
+In command -
+INSERT INTO carga_hist.registro (id, relleno) VALUES (-1, 'x')
+Error at Command Line : 12 Column : 24 File @ file:/home/cesarpm/oracle-database-lab/scripts/lab6/06-app-sigue.sql
+Error report -
+SQL Error: ORA-00942: table or view "CARGA_HIST"."REGISTRO" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/

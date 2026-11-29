@@ -174,3 +174,40 @@ docker exec oralab-26ai bash -c 'ls -ld /opt/oracle/product/26ai/dbhomeFree/dbs;
 - **Propósito (para qué lo necesitaba):** ver cómo se invalidan los objetos y cómo se reparan, leer la memoria y sus advisors, inventariar los archivos críticos, recorrer el ADR y trazar la sesión de la aplicación.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** 07-objetos.sql copia ACA_ESTUDIANTES a ACA_EST_LAB6 con un índice, dos vistas y una función, y cambia columnas para ver qué se invalida (nada con una columna nueva, solo la vista que usa la columna, y en cascada la función); deja que una llamada recompile, recompila el esquema con UTL_RECOMP, deja el índice UNUSABLE con un MOVE y lo reconstruye, y prueba la papelera con DROP y PURGE. 07-memoria.sql lee la SGA por componentes, sus movimientos, la PGA, los procesos con más PGA y los advisors de SGA y PGA. 07-archivos-criticos.sql lista los control files, el redo, el SPFILE, el password file, la FRA, los archivados, la última pieza RMAN y V$PWFILE_USERS. 07-adr-trazas.sh muestra V$DIAG_INFO, el alert log en texto y en XML, los problemas e incidentes, adrci, y activa con DBMS_MONITOR la traza de la sesión de la aplicación para leerla en bruto y con tkprof. La comprobación auxiliar muestra que dbs/ es un enlace al volumen.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T085847Z_07-objetos.script.log , docs/bitacora/lab6/evidencia/script/20261129T085853Z_07-memoria.script.log , docs/bitacora/lab6/evidencia/script/20261129T085858Z_07-archivos-criticos.script.log , docs/bitacora/lab6/evidencia/script/20261129T085902Z_07-adr-trazas.script.log , docs/bitacora/lab6/evidencia/spool/20261129T085856Z_07-memoria.spool.log , docs/bitacora/lab6/evidencia/spool/20261129T085901Z_07-archivos-criticos.spool.log
+
+## Entrada 9 · Parte I
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente: abrir cada incidente y diagnosticar en solo lectura
+bash scripts/lab6/08-guardia.sh incidente N | tee "$EVID_LAB6/script/$(ts)_08-inc60N-ticket.script.log"
+bash scripts/ops/ro.sh scripts/lab6/08-diagnostico.sql | tee "$EVID_LAB6/script/$(ts)_08-diagnostico.script.log"
+bash scripts/ops/ro.sh scripts/ops/turno.sql      # INC-602
+docker exec oralab-26ai lsnrctl status            # INC-602
+bash scripts/ops/app.sh scripts/lab6/06-app-sigue.sql   # validación por el camino de la aplicación
+```
+```sql
+-- Intervenciones (una por incidente, como SYSDBA con scripts/ops/sysdba.sh)
+-- INC-601
+ALTER SYSTEM KILL SESSION '176,18528' IMMEDIATE;
+-- INC-602
+ALTER SESSION SET CONTAINER = FREEPDB1;
+EXEC DBMS_SERVICE.START_SERVICE('academia_app')
+ALTER PLUGGABLE DATABASE FREEPDB1 SAVE STATE;
+-- INC-603
+ALTER SESSION SET CONTAINER = FREEPDB1;
+ALTER USER app_academia ACCOUNT UNLOCK;
+-- Consultas auxiliares (sin evidencia): mensajes del alert log de los últimos 5 minutos sobre servicios y KILL, y estado de APP_ACADEMIA
+SELECT TO_CHAR(originating_timestamp,'HH24:MI:SS') t, SUBSTR(message_text,1,120) msg FROM v$diag_alert_ext
+ WHERE originating_timestamp > SYSTIMESTAMP - INTERVAL '5' MINUTE
+   AND (UPPER(message_text) LIKE '%ACADEMIA%' OR message_text LIKE '%KILL%' OR message_text LIKE '%SERVICE%') ORDER BY 1;
+SELECT username, account_status, lock_date, profile FROM dba_users WHERE username = 'APP_ACADEMIA';
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte I (INC-601, INC-602 e INC-603); pregunta 20. Los postmortems de lab6-guardia.md los escribo yo.
+- **Propósito (para qué lo necesitaba):** diagnosticar cada incidente con evidencia antes de tocar nada, aplicar la intervención más pequeña y validar desde la aplicación.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 08-diagnostico.sql, con C##OPS_RO, muestra quién espera y por culpa de quién, la fila exacta, los bloqueos TX/TM, el undo del bloqueador, el historial de ASH, los servicios que existen pero no están arrancados y las cuentas no OPEN con su perfil. KILL SESSION termina solo la sesión bloqueadora; su UPDATE sin confirmar se deshace y la sesión que esperaba continúa. START_SERVICE vuelve a anunciar el servicio al listener y SAVE STATE hace que vuelva tras un reinicio. ACCOUNT UNLOCK desbloquea solo la cuenta de la aplicación, que estaba en LOCKED (bloqueo manual) y no en LOCKED(TIMED). La consulta del alert log muestra a qué hora se paró y se arrancó el servicio y el KILL.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** los 17 archivos docs/bitacora/lab6/evidencia/script/20261129T0901*-0903*_08-*.script.log (ticket, diagnóstico, intervención y validación de cada incidente)
