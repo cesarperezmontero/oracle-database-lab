@@ -134,3 +134,21 @@ SELECT TO_CHAR(originating_timestamp,'HH24:MI:SS.FF3') t, SUBSTR(message_text,1,
 - **Propósito (para qué lo necesitaba):** crear el tablespace del histórico con techo, provocar los errores de cuota, convertir un fallo de espacio en una pausa y recuperar espacio con SHRINK.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** 05-almacenamiento.sql crea TBS_ACADEMIA_HIST (10 MB, AUTOEXTEND de 5 MB, máximo 40 MB), lo mide de tres formas (asignado, libre y máximo), lista los segmentos de TBS_ACADEMIA, crea CARGA_HIST sin contraseña y sin cuota (ORA-01950 en el primer INSERT por la creación diferida), le da 2 MB (ORA-01536 con 5000 filas), prueba una cuota sobre TEMP (ORA-30041) y fija el umbral de MMON en 80/95. 05-resumable.sh lanza la carga de 20 000 filas desde la aplicación con RESUMABLE; la sentencia se suspende por la cuota, el DBA la amplía a 30 MB y la carga termina sola. 05-hwm-shrink.sql borra el 90 %, muestra que el segmento no encoge y lo compacta con ENABLE ROW MOVEMENT y SHRINK SPACE. La consulta auxiliar lee del alert log la hora de la suspensión y la de la reanudación.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T085343Z_05-almacenamiento.script.log , docs/bitacora/lab6/evidencia/script/20261129T085351Z_05-resumable.script.log , docs/bitacora/lab6/evidencia/script/20261129T085409Z_05-hwm-shrink.script.log
+
+## Entrada 7 · Parte G
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (scripts del kit, sin cambios)
+bash scripts/lab6/06-gobierno-acceso.sh | tee "$EVID_LAB6/script/$(ts)_06-gobierno-acceso.script.log"
+bash scripts/lab6/06-probar-acceso.sh | tee "$EVID_LAB6/script/$(ts)_06-probar-acceso.script.log"
+bash scripts/lab6/06-cascada.sh | tee "$EVID_LAB6/script/$(ts)_06-cascada.script.log"
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte G (G.1, G.2 y G.3); preguntas 15 y 16.
+- **Propósito (para qué lo necesitaba):** montar el gobierno del acceso (perfil, roles funcionales y cuenta nominal), pagar la deuda de privilegios directos de APP_ACADEMIA, validarlo con las identidades reales y ver qué revocación cae en cascada.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 06-gobierno-acceso.sh lee la contraseña de ANA_GARCIA de config/.env y ejecuta 06-gobierno-acceso.sql: consulta el perfil DEFAULT, crea PRF_PERSONAS (3 intentos, bloqueo de 1 minuto, vida de 90 días, función de verificación; ORA-28003 con una contraseña corta), crea tres roles (lectura con SELECT ANY TABLE ON SCHEMA, secretaría con UPDATE solo de la columna ESTADO y aplicación), da de alta a ANA_GARCIA, quita a APP_ACADEMIA los privilegios sueltos (incluidos INSERT y RESUMABLE de la Parte F) y le da su rol. 06-probar-acceso.sh entra como Ana (lee las dos tablas, cambia ESTADO, ORA-41900 al cambiar el nombre o borrar), comprueba que la aplicación sigue funcionando (ORA-00942 en el histórico), la bloquea con tres contraseñas erróneas (LOCKED(TIMED), ORA-28000) y la desbloquea. 06-cascada.sh crea U6_A y U6_B, prueba que revocar un privilegio de sistema dado con ADMIN OPTION no cae en cascada y uno de objeto con GRANT OPTION sí, y borra los dos usuarios.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T085648Z_06-gobierno-acceso.script.log , docs/bitacora/lab6/evidencia/script/20261129T085649Z_06-probar-acceso.script.log , docs/bitacora/lab6/evidencia/script/20261129T085702Z_06-cascada.script.log
