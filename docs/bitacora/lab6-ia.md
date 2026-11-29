@@ -33,3 +33,24 @@ bash scripts/ops/backup-estado.sh lab6-inicio | tee "$EVID_LAB6/script/$(ts)_00-
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T073304Z_00-backup-lab6-inicio.script.log
 
 Firmado: César Pérez Montero
+
+## Entrada 2 · Parte B
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+comencemos, si veo que se alarga mucho o no me da tiempo te digo que hagas los commits tu
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (los scripts son los del kit, sin cambios)
+bash scripts/ops/ro.sh scripts/ops/turno.sql | tee "$EVID_LAB6/script/$(ts)_01-turno.script.log"
+bash scripts/ops/ro.sh scripts/lab6/01-automatizacion.sql freepdb1
+# Consulta auxiliar (sin evidencia) para agrupar los ORA- de 24 h y explicar la línea base
+SELECT REGEXP_SUBSTR(message_text,'ORA-[0-9]{5}') err, COUNT(*) n FROM v$diag_alert_ext
+ WHERE originating_timestamp > SYSTIMESTAMP - INTERVAL '1' DAY AND message_text LIKE '%ORA-%'
+ GROUP BY REGEXP_SUBSTR(message_text,'ORA-[0-9]{5}') ORDER BY n DESC;
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte B (B.1 y B.2); preguntas 1 y 2.
+- **Propósito (para qué lo necesitaba):** ejecutar la lista de turno y la revisión del mantenimiento automático, y saber de qué errores se componía el recuento de 24 h.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** turno.sql responde, con C##OPS_RO y sin cambiar nada, a siete preguntas fijas: contenedor e identidad, estado de la instancia y la base, PDB abiertas, errores ORA- del alert log en 24 h, tablespaces por encima del 85 % de su máximo, sesiones bloqueadas y alertas pendientes. 01-automatizacion.sql, por el servicio de la PDB, lista las tareas de AutoTask, las ventanas del Scheduler con su hora y duración, los umbrales de espacio de MMON, la configuración de AWR y los trabajos del Scheduler. La consulta auxiliar cuenta los mensajes del alert log (en su versión XML) de las últimas 24 h que contienen ORA- y los agrupa por número de error.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T075834Z_01-turno.script.log y docs/bitacora/lab6/evidencia/spool/20261129T075852Z_01-automatizacion.spool.log
