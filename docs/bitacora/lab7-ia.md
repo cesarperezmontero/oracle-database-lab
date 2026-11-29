@@ -68,3 +68,24 @@ done
   - **C03.** provocar vacía la shared pool y pide 5000 fichas de cliente concatenando el id en el texto. entender cuenta los cursores que deja en V$SQL, uno por valor. diagnosticar saca los hard parses y el tiempo de análisis de la sesión, agrupa V$SQL por FORCE_MATCHING_SIGNATURE (misma firma, 5000 SQL_ID) y mira V$SYS_TIME_MODEL de la PDB. solucionar repite las 5000 fichas con una variable de enlace. validar compara hard parses, tiempo y cursores. observar repite la versión con literales con ALTER SESSION SET cursor_sharing = FORCE y enseña el texto con :"SYS_B_0".
   - **C04.** provocar crea la cuenta de informes T6_INF y un disparador AFTER LOGON que le pone workarea_size_policy = MANUAL y sort_area_size = 1 MB, y lanza el ranking de 1 000 000 de pedidos. diagnosticar lee V$SQL_WORKAREA (memoria óptima, usada y si fue OPTIMAL u ONE PASS), DBA_TRIGGERS y V$PGASTAT. solucionar borra el disparador y lanza el informe completo y el TOP 100 con la PGA automática. validar y observar comparan bloques de TEMP, tiempo y tipo de pasada.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261129T1400xxZ_C03_<fase>.txt (de 140040Z_C03_provocar a 140048Z_C03_observar) y docs/bitacora/lab7/evidencia/casos/20261129T1401xxZ_C04_<fase>.txt (de 140101Z_C04_provocar a 140108Z_C04_observar)
+
+## Entrada 4 · Parte D
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (los scripts son los del kit, sin cambios)
+for c in C07 C08; do
+  for f in provocar entender diagnosticar solucionar validar observar; do caso "$c" "$f"; done
+  t6 fra
+done
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte D, casos C07 y C08 (las seis fases de cada uno).
+- **Propósito (para qué lo necesitaba):** comparar EXPLAIN PLAN con el plan real de la caché (C07) y encontrar la primera línea del plan donde la estimación E-Rows se separa de las filas reales A-Rows (C08).
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):**
+  - **C07.** provocar lanza 40 búsquedas por código postal desde la aplicación pasando un NUMBER contra una columna de texto. entender mide la p50 y la p95 y enseña el EXPLAIN PLAN con una variable, que predice el índice. diagnosticar busca el cursor en V$SQL (ms y lecturas por ejecución) y saca su plan real con DBMS_XPLAN.DISPLAY_CURSOR, donde el predicado es filter(TO_NUMBER("CODIGO_POSTAL")=:B1) y la tabla se recorre entera. solucionar lanza la versión que pasa el código postal como texto y enseña su plan con INDEX RANGE SCAN. validar compara las lecturas y la p95. observar muestra la misma trampa con fechas (INTERNAL_FUNCTION).
+  - **C08.** provocar ejecuta el listado de clientes de una ciudad y una comunidad con GATHER_PLAN_STATISTICS. entender cuenta los clientes reales y enseña NUM_DISTINCT de cada columna por separado. diagnosticar saca el plan con ALLSTATS LAST (Starts, E-Rows y A-Rows). solucionar crea el grupo de columnas con DBMS_STATS.CREATE_EXTENDED_STATS('T6','CLIENTE','(CIUDAD, COMUNIDAD)'), recoge las estadísticas y repite el plan. validar comprueba la extensión y la nueva estimación. observar lee DBA_STAT_EXTENSIONS y las estadísticas de la columna virtual SYS_STU….
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261129T1440xxZ_C07_<fase>.txt (de 144033Z_C07_provocar a 144041Z_C07_observar) y docs/bitacora/lab7/evidencia/casos/20261129T1440xxZ_C08_<fase>.txt (de 144044Z_C08_provocar a 144051Z_C08_observar)
