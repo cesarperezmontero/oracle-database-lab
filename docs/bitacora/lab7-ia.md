@@ -89,3 +89,25 @@ done
   - **C07.** provocar lanza 40 búsquedas por código postal desde la aplicación pasando un NUMBER contra una columna de texto. entender mide la p50 y la p95 y enseña el EXPLAIN PLAN con una variable, que predice el índice. diagnosticar busca el cursor en V$SQL (ms y lecturas por ejecución) y saca su plan real con DBMS_XPLAN.DISPLAY_CURSOR, donde el predicado es filter(TO_NUMBER("CODIGO_POSTAL")=:B1) y la tabla se recorre entera. solucionar lanza la versión que pasa el código postal como texto y enseña su plan con INDEX RANGE SCAN. validar compara las lecturas y la p95. observar muestra la misma trampa con fechas (INTERNAL_FUNCTION).
   - **C08.** provocar ejecuta el listado de clientes de una ciudad y una comunidad con GATHER_PLAN_STATISTICS. entender cuenta los clientes reales y enseña NUM_DISTINCT de cada columna por separado. diagnosticar saca el plan con ALLSTATS LAST (Starts, E-Rows y A-Rows). solucionar crea el grupo de columnas con DBMS_STATS.CREATE_EXTENDED_STATS('T6','CLIENTE','(CIUDAD, COMUNIDAD)'), recoge las estadísticas y repite el plan. validar comprueba la extensión y la nueva estimación. observar lee DBA_STAT_EXTENSIONS y las estadísticas de la columna virtual SYS_STU….
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261129T1440xxZ_C07_<fase>.txt (de 144033Z_C07_provocar a 144041Z_C07_observar) y docs/bitacora/lab7/evidencia/casos/20261129T1440xxZ_C08_<fase>.txt (de 144044Z_C08_provocar a 144051Z_C08_observar)
+
+## Entrada 5 · Parte E
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (los scripts son los del kit, sin cambios)
+for c in C12 C13 C14; do
+  for f in provocar entender diagnosticar solucionar validar observar; do caso "$c" "$f"; done
+  t6 fra
+done
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte E, casos C12, C13 y C14 (las seis fases de cada uno).
+- **Propósito (para qué lo necesitaba):** demostrar que unas estadísticas obsoletas cambian el método de unión (C12), cambiar estadísticas con red (C13) y probar un índice nuevo sin que lo vea nadie más (C14).
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):**
+  - **C12.** provocar crea CARRITO con 100 filas y le recoge estadísticas. Después carga 200 000 filas sin volver a recoger y lanza el informe con optimizer_adaptive_plans = FALSE. diagnosticar saca el plan real con ALLSTATS LAST y mira DBA_TAB_MODIFICATIONS y STALE_STATS en DBA_TAB_STATISTICS. solucionar ejecuta DBMS_STATS.GATHER_TABLE_STATS('T6','CARRITO') y repite el plan. observar enseña la tarea automática (DBA_AUTOTASK_CLIENT), sus ventanas y STALE_PERCENT.
+  - **C13.** provocar pasa 135 277 pedidos al estado 'E'. diagnosticar confirma STALE = YES, ESTADO sin histograma y PUBLISH = TRUE. solucionar pone PUBLISH = FALSE con SET_TABLE_PREFS, recoge con histograma en ESTADO (pendientes en DBA_TAB_PENDING_STATS), las prueba solo en la sesión con optimizer_use_pending_statistics = TRUE, las publica con PUBLISH_PENDING_STATS y vuelve a poner PUBLISH = TRUE. observar mira DBA_TAB_STATS_HISTORY, restaura con RESTORE_TABLE_STATS, bloquea con LOCK_TABLE_STATS (la recogida da ORA-20005), desbloquea y devuelve PEDIDO a su estado inicial.
+  - **C14.** provocar abre el panel del call center 30 veces. diagnosticar saca el plan (TABLE ACCESS FULL) y el inventario de índices de PEDIDO. solucionar crea IX_T6_C14_PEND (estado, canal, fecha_pedido) INVISIBLE ONLINE, comprueba que el plan normal no cambia, lo prueba en una sola sesión con optimizer_use_invisible_indexes = TRUE y lo publica con ALTER INDEX … VISIBLE. observar mide el redo de cambiar el canal de 20 000 pedidos sin el índice, con el índice INVISIBLE y con el índice VISIBLE.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/ de 20261129T144353Z_C12_provocar.txt a 144401Z_C12_observar.txt, de 144422Z_C13_provocar.txt a 144449Z_C13_observar.txt y de 144451Z_C14_provocar.txt a 144514Z_C14_observar.txt
