@@ -74,3 +74,21 @@ bash scripts/lab6/02-estados-pdb.sh | tee "$EVID_LAB6/script/$(ts)_02-estados-pd
 - **Propósito (para qué lo necesitaba):** hacer la red de seguridad de los parámetros, probar SCOPE y RESET, pasar FREEPDB1 por sus estados y comprobar SAVE STATE con dos reinicios.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** 02-pfile-so.sh crea dentro del volumen la carpeta lab6 para los PFILE y después los copia a la evidencia. 02-parametros.sql guarda dos PFILE (desde el SPFILE y desde la memoria), clasifica los parámetros en estáticos, inmediatos y diferidos, provoca ORA-02095, pone db_files=250 solo en el SPFILE, lo deshace con RESET y provoca ORA-65040 desde la PDB. 02-estados-pdb.sh abre FREEPDB1 en READ ONLY (ORA-16000 y ORA-65019, y luego FORCE), en RESTRICTED (ORA-01035 para C##OPS_RO), descarta el estado guardado y reinicia (queda MOUNTED, con ORA-01109); después la abre, guarda el estado, reinicia otra vez y valida el arranque con validar-arranque.sql.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T084058Z_02-parametros.script.log y docs/bitacora/lab6/evidencia/script/20261129T084601Z_02-estados-pdb.script.log
+
+## Entrada 4 · Parte D
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (scripts del kit, sin cambios)
+bash scripts/ops/sysdba.sh scripts/lab6/03-servicio.sql "$EVID_LAB6/script/$(ts)_03-servicio.script.log"
+bash scripts/lab6/03-cuenta-app.sh | tee "$EVID_LAB6/script/$(ts)_03-cuenta-app.script.log"
+bash scripts/lab6/03-sesiones.sh | tee "$EVID_LAB6/script/$(ts)_03-sesiones.script.log"
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte D (D.1, D.2 y D.3); preguntas 6, 7 y 8.
+- **Propósito (para qué lo necesitaba):** crear el servicio de la aplicación de matrículas y su cuenta local, y seguir una sesión de principio a fin para cancelarla y terminarla.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 03-servicio.sql crea y arranca academia_app con DBMS_SERVICE si no existe, muestra los servicios que existen (DBA_SERVICES) y los arrancados (V$ACTIVE_SERVICES), y guarda el estado de la PDB para que el servicio vuelva tras un reinicio. 03-cuenta-app.sh lee la contraseña de config/.env y crea APP_ACADEMIA como cuenta local, con CREATE SESSION, SELECT/UPDATE directos sobre ACA_ESTUDIANTES y cuota 0. 03-sesiones.sh conecta la aplicación por el listener, la identifica con módulo, acción y cliente, deja un UPDATE sin confirmar, la observa uniendo V$SESSION, V$PROCESS y V$TRANSACTION, le aplica CANCEL SQL (cae la llamada, la transacción sigue) y después KILL SESSION (se deshace el UPDATE), y comprueba qué ve SYSOPER.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T084944Z_03-servicio.script.log , docs/bitacora/lab6/evidencia/script/20261129T084945Z_03-cuenta-app.script.log , docs/bitacora/lab6/evidencia/script/20261129T084946Z_03-sesiones.script.log
