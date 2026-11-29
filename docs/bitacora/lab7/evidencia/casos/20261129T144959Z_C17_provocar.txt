@@ -1,0 +1,20 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:49:59Z origen=t6/C17_provocar
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7080714
+
+==================== Línea base del incidente: instantánea AWR, la web en producción (V1) y otra instantánea ====================
+
+-- Instantánea AWR inicial
+V1_INI=84
+   carga C17_V1: 3 sesiones de la aplicación durante 120 s ...
+   carga C17_V1 terminada
+
+-- Instantánea AWR final
+V1_FIN=85
+
+-- Hecho. Atención al cliente ha abierto el INC-604. Siguiente fase: caso C17 entender
+
+-- Línea base ANTES de tocar nada (runbook RB-1): t6 base registrar ANTES SQL_ID C17
+== Líneas base registradas (T6.LINEA_BASE) ==
+HORA     CASO ETIQUETA             SQL_ID         PLAN_HASH       EJEC     MS_EJEC  GETS_EJEC FILAS_EJEC MEJORA
+-------- ---- -------------------- ------------- ---------- ---------- ----------- ---------- ---------- ----------
+14:49:59 C17  ANTES                0dbx7196jdajy 2571571058       2603      112.25       5238          1 x1.0

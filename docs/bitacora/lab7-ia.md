@@ -111,3 +111,26 @@ done
   - **C13.** provocar pasa 135 277 pedidos al estado 'E'. diagnosticar confirma STALE = YES, ESTADO sin histograma y PUBLISH = TRUE. solucionar pone PUBLISH = FALSE con SET_TABLE_PREFS, recoge con histograma en ESTADO (pendientes en DBA_TAB_PENDING_STATS), las prueba solo en la sesión con optimizer_use_pending_statistics = TRUE, las publica con PUBLISH_PENDING_STATS y vuelve a poner PUBLISH = TRUE. observar mira DBA_TAB_STATS_HISTORY, restaura con RESTORE_TABLE_STATS, bloquea con LOCK_TABLE_STATS (la recogida da ORA-20005), desbloquea y devuelve PEDIDO a su estado inicial.
   - **C14.** provocar abre el panel del call center 30 veces. diagnosticar saca el plan (TABLE ACCESS FULL) y el inventario de índices de PEDIDO. solucionar crea IX_T6_C14_PEND (estado, canal, fecha_pedido) INVISIBLE ONLINE, comprueba que el plan normal no cambia, lo prueba en una sola sesión con optimizer_use_invisible_indexes = TRUE y lo publica con ALTER INDEX … VISIBLE. observar mide el redo de cambiar el canal de 20 000 pedidos sin el índice, con el índice INVISIBLE y con el índice VISIBLE.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/ de 20261129T144353Z_C12_provocar.txt a 144401Z_C12_observar.txt, de 144422Z_C13_provocar.txt a 144449Z_C13_observar.txt y de 144451Z_C14_provocar.txt a 144514Z_C14_observar.txt
+
+## Entrada 6 · Parte F
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (los scripts son los del kit, sin cambios)
+for c in C17 C18; do
+  for f in provocar entender diagnosticar solucionar validar observar; do caso "$c" "$f"; done
+  t6 fra
+done
+t6 awr lista
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte F, casos C17 y C18 (las seis fases de cada uno) y la lista de instantáneas AWR.
+- **Propósito (para qué lo necesitaba):** resolver el INC-604 con el método de los 8 pasos y una ventana AWR antes y después (C17), y recuperar con SQL Plan Management el plan bueno que se perdió tras la recogida de estadísticas (C18).
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):**
+  - **C17.** provocar toma una instantánea con DBMS_WORKLOAD_REPOSITORY.CREATE_SNAPSHOT, lanza 3 sesiones con la V1 durante 120 s, toma otra instantánea y registra la línea base ANTES. entender compara la p95 de T6.APP_LOG con el SLO (< 20 ms). diagnosticar va de lo general a lo concreto: ASH por acción, SQL y evento; el top SQL de AWR_PDB_SQLSTAT con los deltas entre las dos instantáneas; el informe ADDM del intervalo; y el plan real con DISPLAY_CURSOR. solucionar mira en DBA_ARGUMENTS el tipo del parámetro de BUSCAR_CP_V1 (NUMBER) y de BUSCAR_CP_V2 (VARCHAR2) y hace una prueba de humo de la V2. validar repite la misma carga con la V2 entre otras dos instantáneas y compara p95, búsquedas, lecturas por ejecución y la línea base. observar saca el plan de la V1 guardado en AWR con DISPLAY_WORKLOAD_REPOSITORY (awr_location => 'AWR_PDB').
+  - **C18.** provocar ejecuta el informe de pendientes con histograma en ESTADO (lunes), recoge PEDIDO con METHOD_OPT SIZE 1 (sin histograma) y lo repite (martes), con instantáneas AWR alrededor. entender compara los dos PLAN_HASH_VALUE del mismo SQL_ID. diagnosticar enseña el plan de hoy, el del lunes guardado en AWR, el histograma perdido y DBA_TAB_STATS_HISTORY. solucionar elige en AWR_PDB_SQLSTAT el plan con menos lecturas por ejecución del lunes y lo carga como línea base aceptada con DBMS_SPM.LOAD_PLANS_FROM_AWR. Después ejecuta el informe con las estadísticas del martes, que ya usa la línea base (Note: SQL plan baseline … used). validar comprueba la línea base, el plan y las lecturas. observar lista DBA_SQL_PLAN_BASELINES (el plan nuevo entra como no aceptado) y lanza la evolución, que rechaza el plan nuevo porque es peor.
+  - **t6 awr lista** enseña las instantáneas AWR de la PDB con su intervalo.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/ de 20261129T144959Z_C17_provocar.txt a 145212Z_C17_observar.txt y de 145226Z_C18_provocar.txt a 145236Z_C18_observar.txt; docs/bitacora/lab7/evidencia/herramientas/20261129T145318Z_t6-awr.txt
