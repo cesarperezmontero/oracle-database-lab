@@ -152,3 +152,25 @@ bash scripts/lab6/06-cascada.sh | tee "$EVID_LAB6/script/$(ts)_06-cascada.script
 - **Propósito (para qué lo necesitaba):** montar el gobierno del acceso (perfil, roles funcionales y cuenta nominal), pagar la deuda de privilegios directos de APP_ACADEMIA, validarlo con las identidades reales y ver qué revocación cae en cascada.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** 06-gobierno-acceso.sh lee la contraseña de ANA_GARCIA de config/.env y ejecuta 06-gobierno-acceso.sql: consulta el perfil DEFAULT, crea PRF_PERSONAS (3 intentos, bloqueo de 1 minuto, vida de 90 días, función de verificación; ORA-28003 con una contraseña corta), crea tres roles (lectura con SELECT ANY TABLE ON SCHEMA, secretaría con UPDATE solo de la columna ESTADO y aplicación), da de alta a ANA_GARCIA, quita a APP_ACADEMIA los privilegios sueltos (incluidos INSERT y RESUMABLE de la Parte F) y le da su rol. 06-probar-acceso.sh entra como Ana (lee las dos tablas, cambia ESTADO, ORA-41900 al cambiar el nombre o borrar), comprueba que la aplicación sigue funcionando (ORA-00942 en el histórico), la bloquea con tres contraseñas erróneas (LOCKED(TIMED), ORA-28000) y la desbloquea. 06-cascada.sh crea U6_A y U6_B, prueba que revocar un privilegio de sistema dado con ADMIN OPTION no cae en cascada y uno de objeto con GRANT OPTION sí, y borra los dos usuarios.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T085648Z_06-gobierno-acceso.script.log , docs/bitacora/lab6/evidencia/script/20261129T085649Z_06-probar-acceso.script.log , docs/bitacora/lab6/evidencia/script/20261129T085702Z_06-cascada.script.log
+
+## Entrada 8 · Parte H
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (scripts del kit, sin cambios)
+bash scripts/ops/sysdba.sh scripts/lab6/07-objetos.sql "$EVID_LAB6/script/$(ts)_07-objetos.script.log"
+bash scripts/ops/ro.sh scripts/lab6/07-memoria.sql | tee "$EVID_LAB6/script/$(ts)_07-memoria.script.log"
+bash scripts/ops/ro.sh scripts/lab6/07-archivos-criticos.sql | tee "$EVID_LAB6/script/$(ts)_07-archivos-criticos.script.log"
+docker exec oralab-26ai ls -l /opt/oracle/product/26ai/dbhomeFree/dbs/
+bash scripts/lab6/07-adr-trazas.sh | tee "$EVID_LAB6/script/$(ts)_07-adr-trazas.script.log"
+# Comprobación auxiliar (sin evidencia): dónde vive realmente dbs/
+docker exec oralab-26ai bash -c 'ls -ld /opt/oracle/product/26ai/dbhomeFree/dbs; readlink -f /opt/oracle/product/26ai/dbhomeFree/dbs/spfileFREE.ora'
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte H (H.1 a H.4); preguntas 17, 18 y 19.
+- **Propósito (para qué lo necesitaba):** ver cómo se invalidan los objetos y cómo se reparan, leer la memoria y sus advisors, inventariar los archivos críticos, recorrer el ADR y trazar la sesión de la aplicación.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 07-objetos.sql copia ACA_ESTUDIANTES a ACA_EST_LAB6 con un índice, dos vistas y una función, y cambia columnas para ver qué se invalida (nada con una columna nueva, solo la vista que usa la columna, y en cascada la función); deja que una llamada recompile, recompila el esquema con UTL_RECOMP, deja el índice UNUSABLE con un MOVE y lo reconstruye, y prueba la papelera con DROP y PURGE. 07-memoria.sql lee la SGA por componentes, sus movimientos, la PGA, los procesos con más PGA y los advisors de SGA y PGA. 07-archivos-criticos.sql lista los control files, el redo, el SPFILE, el password file, la FRA, los archivados, la última pieza RMAN y V$PWFILE_USERS. 07-adr-trazas.sh muestra V$DIAG_INFO, el alert log en texto y en XML, los problemas e incidentes, adrci, y activa con DBMS_MONITOR la traza de la sesión de la aplicación para leerla en bruto y con tkprof. La comprobación auxiliar muestra que dbs/ es un enlace al volumen.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** docs/bitacora/lab6/evidencia/script/20261129T085847Z_07-objetos.script.log , docs/bitacora/lab6/evidencia/script/20261129T085853Z_07-memoria.script.log , docs/bitacora/lab6/evidencia/script/20261129T085858Z_07-archivos-criticos.script.log , docs/bitacora/lab6/evidencia/script/20261129T085902Z_07-adr-trazas.script.log , docs/bitacora/lab6/evidencia/spool/20261129T085856Z_07-memoria.spool.log , docs/bitacora/lab6/evidencia/spool/20261129T085901Z_07-archivos-criticos.spool.log
