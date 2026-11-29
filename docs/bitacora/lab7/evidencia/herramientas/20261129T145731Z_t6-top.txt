@@ -1,0 +1,10 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:57:31Z origen=t6/top
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7089293
+== Top 3 sentencias por elapsed (filtro: t6_inc607) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+1d7bj2bmw7j1c 2571571058          3       0.2       73.2       6200          1 SELECT /* t6_inc607_historial */ COUNT(*),
+6j2a9ucz6xn06 2074120404          1       0.2      182.9       1195          1 SELECT CASE WHEN COUNT(*) > 0 THEN 'OK ' E
+b2fx4fz2phr0p 2766673618          1       0.0       23.4       1368          1 SELECT CASE WHEN COUNT(*) = 0 THEN 'OK ' E
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.

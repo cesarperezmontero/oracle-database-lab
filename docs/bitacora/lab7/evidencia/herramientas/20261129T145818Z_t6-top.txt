@@ -1,0 +1,8 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:58:18Z origen=t6/top
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7089379
+== Top 5 sentencias por elapsed (filtro: UPPER(email)) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+03m1qqt7snmrv 3573292831          5       0.1       20.3       1551          1 SELECT /*+ GATHER_PLAN_STATISTICS */ /* t6
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.

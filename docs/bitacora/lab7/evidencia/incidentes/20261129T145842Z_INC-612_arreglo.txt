@@ -1,0 +1,122 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:58:42Z origen=INC-612_arreglo
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7089391
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Sun Nov 29 14:58:42 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+14:58:42 E018 SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+14:58:42 E018 SYS@FREE> PROMPT == RB-3 · 1 · Crear el índice basado en función INVISIBLE (nadie cambia de plan todavía) ==
+== RB-3 · 1 · Crear el índice basado en función INVISIBLE (nadie cambia de plan todavía) ==
+14:58:42 E018 SYS@FREE> CREATE INDEX t6.ix_t6_cli_email_upper ON t6.cliente (UPPER(email)) INVISIBLE ONLINE TABLESPACE tbs_t6;
+
+Index created.
+
+14:58:43 E018 SYS@FREE> EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CLIENTE', method_opt => 'FOR ALL HIDDEN COLUMNS SIZE 1', no_invalidate => FALSE)
+
+PL/SQL procedure successfully completed.
+
+14:58:44 E018 SYS@FREE> COLUMN index_name FORMAT A24
+14:58:44 E018 SYS@FREE> COLUMN column_expression FORMAT A20
+14:58:44 E018 SYS@FREE> SELECT i.index_name, i.index_type, i.visibility, i.status, e.column_expression FROM dba_indexes i JOIN dba_ind_expressions e ON e.index_owner = i.owner AND e.index_name = i.index_name WHERE i.owner = 'T6' AND i.table_name = 'CLIENTE';
+
+INDEX_NAME		 INDEX_TYPE		     VISIBILIT STATUS	COLUMN_EXPRESSION
+------------------------ --------------------------- --------- -------- --------------------
+IX_T6_CLI_EMAIL_UPPER	 FUNCTION-BASED NORMAL	     INVISIBLE VALID	UPPER("EMAIL")
+
+14:58:44 E018 SYS@FREE> PROMPT == RB-3 · 2 · Probar solo en esta sesión ==
+== RB-3 · 2 · Probar solo en esta sesión ==
+14:58:44 E018 SYS@FREE> ALTER SESSION SET optimizer_use_invisible_indexes = TRUE;
+
+Session altered.
+
+14:58:44 E018 SYS@FREE> SELECT /*+ GATHER_PLAN_STATISTICS inc612_prueba */ MAX(id_cliente) FROM t6.cliente WHERE UPPER(email) = UPPER('Cliente15598@TiendaSur.es');
+
+MAX(ID_CLIENTE)
+---------------
+	  15598
+
+14:58:44 E018 SYS@FREE> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(format => 'ALLSTATS LAST -NOTE'));
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID	3f5axy6z9f4pt, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS inc612_prueba */ MAX(id_cliente) FROM
+t6.cliente WHERE UPPER(email) = UPPER('Cliente15598@TiendaSur.es')
+
+Plan hash value: 3689820941
+
+------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation			     | Name		     | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT		     |			     |	    1 |        |      1 |00:00:00.01 |	     4 |
+|   1 |  SORT AGGREGATE 		     |			     |	    1 |      1 |      1 |00:00:00.01 |	     4 |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| CLIENTE		     |	    1 |      1 |      1 |00:00:00.01 |	     4 |
+|*  3 |    INDEX RANGE SCAN		     | IX_T6_CLI_EMAIL_UPPER |	    1 |      1 |      1 |00:00:00.01 |	     3 |
+------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("CLIENTE"."SYS_NC00011$"='CLIENTE15598@TIENDASUR.ES')
+
+
+21 rows selected.
+
+14:58:44 E018 SYS@FREE> ALTER SESSION SET optimizer_use_invisible_indexes = FALSE;
+
+Session altered.
+
+14:58:44 E018 SYS@FREE> PROMPT == RB-3 · 3 · Publicar para todos y medir ==
+== RB-3 · 3 · Publicar para todos y medir ==
+14:58:44 E018 SYS@FREE> ALTER INDEX t6.ix_t6_cli_email_upper VISIBLE;
+
+Index altered.
+
+14:58:44 E018 SYS@FREE> SELECT /*+ GATHER_PLAN_STATISTICS inc612_despues */ MAX(id_cliente) FROM t6.cliente WHERE UPPER(email) = UPPER('Cliente15598@TiendaSur.es');
+
+MAX(ID_CLIENTE)
+---------------
+	  15598
+
+14:58:44 E018 SYS@FREE> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(format => 'ALLSTATS LAST -NOTE'));
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID	1xwxkkt29k74u, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS inc612_despues */ MAX(id_cliente)
+FROM t6.cliente WHERE UPPER(email) = UPPER('Cliente15598@TiendaSur.es')
+
+Plan hash value: 3689820941
+
+------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation			     | Name		     | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT		     |			     |	    1 |        |      1 |00:00:00.01 |	     4 |
+|   1 |  SORT AGGREGATE 		     |			     |	    1 |      1 |      1 |00:00:00.01 |	     4 |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| CLIENTE		     |	    1 |      1 |      1 |00:00:00.01 |	     4 |
+|*  3 |    INDEX RANGE SCAN		     | IX_T6_CLI_EMAIL_UPPER |	    1 |      1 |      1 |00:00:00.01 |	     3 |
+------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("CLIENTE"."SYS_NC00011$"='CLIENTE15598@TIENDASUR.ES')
+
+
+21 rows selected.
+
+14:58:44 E018 SYS@FREE> EXIT
+Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

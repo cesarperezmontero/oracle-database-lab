@@ -1,0 +1,12 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:55:48Z origen=t6/top
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7088996
+== Top 5 sentencias por elapsed (filtro: cesta) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+28jacy77743hk  609841192          1       0.7      670.8       1717          3 SELECT CASE WHEN s.num_rows BETWEEN 0.9 *
+73kjrbnz7u8ty   70441968          1       0.3      262.8        243          1 SELECT table_name, num_rows, blocks, avg_r
+1thgf9xmj6s38 1072032586          1       0.2      168.9        178          3 SELECT column_name, num_distinct, num_null
+3kbqf7uwv6q4m  542565500          1       0.2      158.7        176          1 SELECT m.inserts, m.updates, m.deletes, m.
+4x777urz8c7bk 2666663749          1       0.1      108.8       7909     168000 INSERT INTO t6.cesta SELECT id_pedido, id_
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.

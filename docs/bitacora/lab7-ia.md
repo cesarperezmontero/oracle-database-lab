@@ -134,3 +134,48 @@ t6 awr lista
   - **C18.** provocar ejecuta el informe de pendientes con histograma en ESTADO (lunes), recoge PEDIDO con METHOD_OPT SIZE 1 (sin histograma) y lo repite (martes), con instantáneas AWR alrededor. entender compara los dos PLAN_HASH_VALUE del mismo SQL_ID. diagnosticar enseña el plan de hoy, el del lunes guardado en AWR, el histograma perdido y DBA_TAB_STATS_HISTORY. solucionar elige en AWR_PDB_SQLSTAT el plan con menos lecturas por ejecución del lunes y lo carga como línea base aceptada con DBMS_SPM.LOAD_PLANS_FROM_AWR. Después ejecuta el informe con las estadísticas del martes, que ya usa la línea base (Note: SQL plan baseline … used). validar comprueba la línea base, el plan y las lecturas. observar lista DBA_SQL_PLAN_BASELINES (el plan nuevo entra como no aceptado) y lanza la evolución, que rechaza el plan nuevo porque es peor.
   - **t6 awr lista** enseña las instantáneas AWR de la PDB con su intervalo.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/ de 20261129T144959Z_C17_provocar.txt a 145212Z_C17_observar.txt y de 145226Z_C18_provocar.txt a 145236Z_C18_observar.txt; docs/bitacora/lab7/evidencia/herramientas/20261129T145318Z_t6-awr.txt
+
+## Entrada 7 · Parte G
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```sql
+-- Ejecutado por el agente: incidente --mios; para cada incidente, romper, pistas y verificar, y las herramientas t6
+-- (estad, top, plan, spm lista, indices). No se abrieron romper.sql ni verificar.sql. El arreglo se aplicó como SYSDBA
+-- en FREEPDB1 con un envoltorio que guarda la salida con mi cabecera en docs/bitacora/lab7/evidencia/incidentes/.
+-- INC-605 (RB-2): estadísticas de CESTA bloqueadas con 100 filas y 168 100 reales
+EXEC DBMS_STATS.UNLOCK_TABLE_STATS('T6', 'CESTA')
+EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'FALSE')
+EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CESTA')
+ALTER SESSION SET optimizer_use_pending_statistics = TRUE;
+ALTER SESSION SET optimizer_adaptive_plans = FALSE;
+EXPLAIN PLAN FOR SELECT COUNT(*), SUM(p.importe) FROM t6.cesta k JOIN t6.pedido p ON p.id_pedido = k.id_pedido;
+ALTER SESSION SET optimizer_use_pending_statistics = FALSE;
+EXEC DBMS_STATS.PUBLISH_PENDING_STATS('T6', 'CESTA', no_invalidate => FALSE)
+EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'TRUE')
+-- INC-607 (RB-4): línea base FIXED con recorrido completo
+ALTER SESSION SET optimizer_use_sql_plan_baselines = FALSE;   -- solo para ver qué elegiría el optimizador
+EXPLAIN PLAN FOR SELECT /* t6_inc607_historial */ COUNT(*), SUM(p.importe) FROM t6.pedido p WHERE p.id_cliente = :c;
+ALTER SESSION SET optimizer_use_sql_plan_baselines = TRUE;
+EXEC :n := DBMS_SPM.DROP_SQL_PLAN_BASELINE(sql_handle => 'SQL_68ec219200df8fe9', plan_name => 'SQL_PLAN_6jv11k80dz3z995a18d93')
+-- INC-612 (RB-3): falta el índice basado en función sobre UPPER(email)
+CREATE INDEX t6.ix_t6_cli_email_upper ON t6.cliente (UPPER(email)) INVISIBLE ONLINE TABLESPACE tbs_t6;
+EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CLIENTE', method_opt => 'FOR ALL HIDDEN COLUMNS SIZE 1', no_invalidate => FALSE)
+ALTER SESSION SET optimizer_use_invisible_indexes = TRUE;   -- prueba con la consulta real, solo en esta sesión
+ALTER SESSION SET optimizer_use_invisible_indexes = FALSE;
+ALTER INDEX t6.ix_t6_cli_email_upper VISIBLE;
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte G, incidentes INC-605, INC-607 e INC-612.
+- **Propósito (para qué lo necesitaba):** diagnosticar cada incidente con su playbook (PB-3 y PB-5), aplicar el arreglo mínimo con su runbook (RB-2, RB-4 y RB-3) y dejar la verificación en OK.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):**
+  - **INC-605.** Desbloquea las estadísticas de CESTA y pone PUBLISH = FALSE para que la recogida quede pendiente. Recoge, prueba en mi sesión que el informe pasa a HASH JOIN con las pendientes, las publica invalidando los cursores y vuelve a poner PUBLISH = TRUE.
+  - **INC-607.** Primero enseña, solo en mi sesión y sin líneas base, que el optimizador elegiría INDEX RANGE SCAN de IX_T6_PED_CLIENTE. Después borra la línea base FIXED que obligaba a recorrer PEDIDO entera.
+  - **INC-612.** Crea el índice sobre UPPER(email) invisible y sin bloquear la tabla, y recoge las estadísticas de su columna oculta. Lo prueba solo en mi sesión con optimizer_use_invisible_indexes y lo hace visible para todos.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/incidentes/:
+  - INC-605: 20261129T145521Z_INC-605_romper.txt, 145522Z_INC-605_verificar.txt, 145630Z_INC-605_diagnostico.txt, 145704Z_INC-605_arreglo.txt y 145710Z_INC-605_verificar.txt;
+  - INC-607: 145722Z_INC-607_romper.txt, 145723Z_INC-607_verificar.txt, 145753Z_INC-607_arreglo.txt y 145755Z_INC-607_verificar.txt;
+  - INC-612: 145802Z_INC-612_romper.txt, 145804Z_INC-612_verificar.txt, 145842Z_INC-612_arreglo.txt y 145845Z_INC-612_verificar.txt;
+  - y las herramientas t6 en docs/bitacora/lab7/evidencia/herramientas/ de 20261129T1455xxZ a 1458xxZ.

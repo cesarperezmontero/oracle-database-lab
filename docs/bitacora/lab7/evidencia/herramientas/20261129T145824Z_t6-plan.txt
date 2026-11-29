@@ -1,0 +1,60 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:58:24Z origen=t6/plan
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7089382
+== 1 · Hijos del cursor 03m1qqt7snmrv ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 3573292831          1       35.6       2051 N    N
+
+         1 3573292831          4       16.5       1426 N    N
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  03m1qqt7snmrv, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* t6_inc612_verificar */
+MAX(id_cliente) FROM t6.cliente WHERE UPPER(email) =
+UPPER('Cliente15598@TiendaSur.es')
+
+Plan hash value: 3573292831
+
+-----------------------------------------------------------------------------------------------------
+| Id  | Operation          | Name    | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |
+-----------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT   |         |      1 |        |   396 (100)|      1 |00:00:00.02 |    1425 |
+|   1 |  SORT AGGREGATE    |         |      1 |      1 |            |      1 |00:00:00.02 |    1425 |
+|*  2 |   TABLE ACCESS FULL| CLIENTE |      1 |   1000 |   396   (1)|      1 |00:00:00.02 |    1425 |
+-----------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(UPPER("EMAIL")='CLIENTE15598@TIENDASUR.ES')
+
+SQL_ID  03m1qqt7snmrv, child number 1
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ /* t6_inc612_verificar */
+MAX(id_cliente) FROM t6.cliente WHERE UPPER(email) =
+UPPER('Cliente15598@TiendaSur.es')
+
+Plan hash value: 3573292831
+
+-----------------------------------------------------------------------------------------------------
+| Id  | Operation          | Name    | Starts | E-Rows | Cost (%CPU)| A-Rows |   A-Time   | Buffers |
+-----------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT   |         |      1 |        |   396 (100)|      1 |00:00:00.02 |    1425 |
+|   1 |  SORT AGGREGATE    |         |      1 |      1 |            |      1 |00:00:00.02 |    1425 |
+|*  2 |   TABLE ACCESS FULL| CLIENTE |      1 |      1 |   396   (1)|      1 |00:00:00.02 |    1425 |
+-----------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(UPPER("EMAIL")='CLIENTE15598@TIENDASUR.ES')
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.

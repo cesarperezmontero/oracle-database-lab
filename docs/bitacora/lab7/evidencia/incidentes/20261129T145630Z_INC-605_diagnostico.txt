@@ -1,0 +1,63 @@
+== EVIDENCIA alumno=E018 hora=2026-11-29T14:56:30Z origen=INC-605_diagnostico
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-11-29T13:39:45 scn=7089042
+
+Session altered.
+
+== 1 · El informe, como lo lanza la herramienta de informes (optimizer_adaptive_plans = FALSE) ==
+
+Session altered.
+
+
+  COUNT(*) SUM(P.IMPORTE)
+---------- --------------
+    168100     42864082.4
+
+Elapsed: 00:00:00.19
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID	1fxmt0yquvuxa, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS inc605_antes */ COUNT(*),
+SUM(p.importe) FROM t6.cesta k JOIN t6.pedido p ON p.id_pedido =
+k.id_pedido
+
+Plan hash value: 470663276
+
+--------------------------------------------------------------------------------------------------------
+| Id  | Operation		      | Name	     | Starts | E-Rows | A-Rows |   A-Time   | Buffers |
+--------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT	      | 	     |	    1 |        |      1 |00:00:00.19 |	   178K|
+|   1 |  SORT AGGREGATE 	      | 	     |	    1 |      1 |      1 |00:00:00.19 |	   178K|
+|   2 |   NESTED LOOPS		      | 	     |	    1 |    100 |    168K|00:00:00.21 |	   178K|
+|   3 |    NESTED LOOPS 	      | 	     |	    1 |    100 |    168K|00:00:00.10 |	 10189 |
+|   4 |     TABLE ACCESS FULL	      | CESTA	     |	    1 |    100 |    168K|00:00:00.01 |	   568 |
+|*  5 |     INDEX UNIQUE SCAN	      | PK_T6_PEDIDO |	  168K|      1 |    168K|00:00:00.05 |	  9621 |
+|   6 |    TABLE ACCESS BY INDEX ROWID| PEDIDO	     |	  168K|      1 |    168K|00:00:00.07 |	   168K|
+--------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   5 - access("P"."ID_PEDIDO"="K"."ID_PEDIDO")
+
+
+25 rows selected.
+
+== 2 · ¿Por qué no lo arregló la tarea automática? Bloqueo y última ejecución de la tarea ==
+
+TABLE_NAME															   NUM_ROWS LAST_ANALYZED      STALE_S STATT
+-------------------------------------------------------------------------------------------------------------------------------- ---------- ------------------ ------- -----
+CESTA																	100 29-NOV-26	       YES     ALL
+
+
+CLIENT_NAME							 STATUS
+---------------------------------------------------------------- --------
+auto optimizer stats collection 				 ENABLED
+
+
+WINDOW_NAME	     SIGUIENTE	      DURATION
+-------------------- ---------------- ---------------------------------------------------------------------------
+SUNDAY_WINDOW	     2026-11-29 06:00 +000 20:00:00
+MONDAY_WINDOW	     2026-11-30 22:00 +000 04:00:00
+
