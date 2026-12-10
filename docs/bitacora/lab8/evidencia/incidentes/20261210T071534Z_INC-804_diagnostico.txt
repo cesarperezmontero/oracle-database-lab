@@ -1,0 +1,74 @@
+== EVIDENCIA alumno=E018 hora=2026-12-10T07:15:34Z origen=INC-804_diagnostico
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-12-10T07:06:50 scn=8127999
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Thu Dec 10 07:15:34 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+07:15:34 E018 SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+07:15:34 E018 SYS@FREE> -- INC-804 · diagnóstico (PB-8 E): configuración del undo de la PDB, V$UNDOSTAT y alert log
+07:15:34 E018 SYS@FREE> SELECT name, value FROM v$parameter WHERE name IN ('undo_tablespace', 'undo_retention', 'temp_undo_enabled') ORDER BY name;
+
+NAME
+--------------------------------------------------------------------------------
+VALUE
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+temp_undo_enabled
+FALSE
+
+undo_retention
+300
+
+undo_tablespace
+UNDO_L8
+
+
+07:15:34 E018 SYS@FREE> SELECT d.tablespace_name, ROUND(d.bytes / 1048576) AS mb, d.autoextensible, ROUND(d.maxbytes / 1048576) AS max_mb, t.retention
+07:15:34   2  FROM   dba_data_files d JOIN dba_tablespaces t ON t.tablespace_name = d.tablespace_name WHERE t.contents = 'UNDO' ORDER BY 1;
+
+TABLESPACE_NAME 		       MB AUT	  MAX_MB RETENTION
+------------------------------ ---------- --- ---------- -----------
+UNDOTBS1			      465 YES	33554432 NOGUARANTEE
+UNDO_L8 			       10 NO	       0 NOGUARANTEE
+
+07:15:34 E018 SYS@FREE> SELECT tablespace_name, status, ROUND(SUM(bytes) / 1048576, 1) AS mb FROM dba_undo_extents GROUP BY tablespace_name, status ORDER BY 1, 2;
+
+TABLESPACE_NAME 	       STATUS		 MB
+------------------------------ --------- ----------
+UNDOTBS1		       EXPIRED	       84.3
+UNDOTBS1		       UNEXPIRED	 17
+UNDO_L8 		       UNEXPIRED	  9
+
+07:15:34 E018 SYS@FREE> SELECT TO_CHAR(begin_time, 'HH24:MI') AS desde, TO_CHAR(end_time, 'HH24:MI') AS hasta, undoblks, maxquerylen,
+07:15:34   2  	     tuned_undoretention, ssolderrcnt AS ora_01555, nospaceerrcnt AS ora_30036
+07:15:34   3  FROM   v$undostat WHERE begin_time > SYSDATE - 1/24 ORDER BY begin_time DESC;
+
+DESDE HASTA   UNDOBLKS MAXQUERYLEN TUNED_UNDORETENTION	ORA_01555  ORA_30036
+----- ----- ---------- ----------- ------------------- ---------- ----------
+07:06 07:15	  6404		 0		    70		1	   0
+
+07:15:34 E018 SYS@FREE> SELECT TO_CHAR(originating_timestamp, 'HH24:MI:SS') AS hora, SUBSTR(message_text, 1, 110) AS mensaje
+07:15:34   2  FROM   v$diag_alert_ext WHERE message_text LIKE '%ORA-01555%' AND originating_timestamp > SYSTIMESTAMP - INTERVAL '5' MINUTE
+07:15:34   3  ORDER  BY originating_timestamp DESC FETCH FIRST 2 ROWS ONLY;
+
+HORA
+--------
+MENSAJE
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+07:15:10
+Errors in file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_ora_7485.trc:
+ORA-01555: snapshot too old: rollback
+
+
+07:15:34 E018 SYS@FREE> EXIT
+Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

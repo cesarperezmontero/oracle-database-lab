@@ -1,0 +1,56 @@
+== EVIDENCIA alumno=E018 hora=2026-12-10T07:15:35Z origen=INC-804_arreglo
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-12-10T07:06:50 scn=8128001
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Thu Dec 10 07:15:35 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+07:15:35 E018 SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+07:15:35 E018 SYS@FREE> -- INC-804 · arreglo (PB-8 E.3): un undo que pueda crecer y una retención mayor que el informe más largo (38 min = 2280 s)
+07:15:35 E018 SYS@FREE> DECLARE v VARCHAR2(400);
+07:15:35   2  BEGIN
+07:15:35   3  	FOR f IN (SELECT file_name FROM dba_data_files WHERE tablespace_name = 'UNDO_L8') LOOP
+07:15:35   4  	  v := 'ALTER DATABASE DATAFILE ''' || f.file_name || ''' RESIZE 200M'; 		 EXECUTE IMMEDIATE v;
+07:15:35   5  	  v := 'ALTER DATABASE DATAFILE ''' || f.file_name || ''' AUTOEXTEND ON NEXT 50M MAXSIZE 2G'; EXECUTE IMMEDIATE v;
+07:15:35   6  	END LOOP;
+07:15:35   7  END;
+07:15:35   8  /
+
+PL/SQL procedure successfully completed.
+
+07:15:38 E018 SYS@FREE> ALTER SYSTEM SET undo_retention = 2700;
+
+System altered.
+
+07:15:38 E018 SYS@FREE> SELECT name, value FROM v$parameter WHERE name IN ('undo_tablespace', 'undo_retention') ORDER BY name;
+
+NAME
+--------------------------------------------------------------------------------
+VALUE
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+undo_retention
+2700
+
+undo_tablespace
+UNDO_L8
+
+
+07:15:38 E018 SYS@FREE> SELECT tablespace_name, ROUND(bytes / 1048576) AS mb, autoextensible, ROUND(maxbytes / 1048576) AS max_mb
+07:15:38   2  FROM   dba_data_files WHERE tablespace_name = 'UNDO_L8';
+
+TABLESPACE_NAME 		       MB AUT	  MAX_MB
+------------------------------ ---------- --- ----------
+UNDO_L8 			      200 YES	    2048
+
+07:15:38 E018 SYS@FREE> EXIT
+Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

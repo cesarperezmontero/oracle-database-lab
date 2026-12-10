@@ -68,3 +68,37 @@ done
 - **Propósito (para qué lo necesitaba):** provocar en mi base los dos errores del undo (ORA-01555 y ORA-30036), una caída con SHUTDOWN ABORT y un borrado confirmado por error; medirlos con las vistas del undo y el alert log, arreglarlos y dejar la evidencia de las seis fases.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** el bucle lanza las seis fases de cada caso. En C05 y C06 el kit pone a la PDB un undo de 10 MB sin autoextensión (UNDO_L8); diagnosticar lee DBA_DATA_FILES, V$UNDOSTAT (SSOLDERRCNT, NOSPACEERRCNT), DBA_UNDO_EXTENTS por estado y el alert log; solucionar amplía el fichero a 200 MB con autoextensión (y en C05 sube UNDO_RETENTION a 1800 s); observar vuelve a UNDOTBS1. C12 confirma un cambio, deja otro sin confirmar, hace SHUTDOWN ABORT, lee el alert log y arranca con STARTUP (recuperación de la instancia). C15 recupera con INSERT ... SELECT ... AS OF SCN las filas borradas, mide el redo con TEMP_UNDO_ENABLED y cambia UNDO_TABLESPACE en caliente. Los cuatro validar dieron todo OK (12 comprobaciones). Las evidencias de C12 tomadas con la instancia parada (provocar, entender y diagnosticar) solo llevan el código de alumno en la cabecera, porque la hora, el contenedor, el DBID y el SCN se leen de la base.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab8/evidencia con mi cabecera):** docs/bitacora/lab8/evidencia/casos/ (de 20261210T070500Z_C05_provocar.txt a 20261210T070729Z_C15_observar.txt)
+
+## Entrada 4 · Parte D
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```sql
+-- INC-807 (PB-8 C, y después A): diagnóstico, intento con espera, corte del bloqueador y script corregido
+ALTER SESSION SET CURRENT_SCHEMA = U8;
+ALTER TABLE pago_pendiente MODIFY (estado VARCHAR2(15));          -- ORA-00054 al instante (ddl_lock_timeout = 0)
+SELECT lo.session_id AS sid, s.serial#, s.module, s.action, s.status, s.last_call_et AS seg_inactiva, lo.locked_mode
+FROM   v$locked_object lo JOIN dba_objects o ON o.object_id = lo.object_id JOIN v$session s ON s.sid = lo.session_id
+WHERE  o.owner = 'U8' AND o.object_name = 'PAGO_PENDIENTE';
+SELECT s.sid, t.start_time, t.used_urec, t.status FROM v$transaction t JOIN v$session s ON s.taddr = t.addr WHERE s.module = 'INC-807';
+ALTER SESSION SET ddl_lock_timeout = 60;
+ALTER TABLE pago_pendiente MODIFY (estado VARCHAR2(15));          -- vuelve a fallar a los 60 s: el cobro está abandonado
+-- t8 matar 58   ->  ALTER SYSTEM KILL SESSION '58,6437' IMMEDIATE
+-- /tmp/t8/mantenimiento_807.sql: se añade «ALTER SESSION SET ddl_lock_timeout = 60;» antes del ALTER TABLE y se ejecuta como U8
+
+-- INC-804 (PB-8 E): diagnóstico y arreglo del undo
+SELECT name, value FROM v$parameter WHERE name IN ('undo_tablespace', 'undo_retention', 'temp_undo_enabled');
+SELECT tablespace_name, status, SUM(bytes) FROM dba_undo_extents GROUP BY tablespace_name, status;
+SELECT begin_time, undoblks, maxquerylen, tuned_undoretention, ssolderrcnt, nospaceerrcnt FROM v$undostat;
+ALTER DATABASE DATAFILE '<fichero de UNDO_L8>' RESIZE 200M;
+ALTER DATABASE DATAFILE '<fichero de UNDO_L8>' AUTOEXTEND ON NEXT 50M MAXSIZE 2G;
+ALTER SYSTEM SET undo_retention = 2700;
+```
+Los archivos completos están en las evidencias `incidentes/…_INC-807_diagnostico.txt`, `…_INC-807_arreglo1.txt`, `…_INC-807_mantenimiento.txt`, `…_INC-804_diagnostico.txt` y `…_INC-804_arreglo.txt`.
+- **Dónde lo usé (parte, script o pregunta):** Parte D, incidentes INC-807 e INC-804.
+- **Propósito (para qué lo necesitaba):** romper mis dos incidentes, diagnosticarlos con el playbook PB-8 y las herramientas t8, arreglar el síntoma y la causa y dejar verificar en OK.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** en INC-807, el primer ALTER TABLE reproduce el ORA-00054: el DDL pide la tabla en exclusiva y no espera. V$LOCKED_OBJECT y V$SESSION dicen que la sesión 58 (INC-807 · cobro) tiene PAGO_PENDIENTE en RX(3), está INACTIVE y su transacción (un UPDATE a 'COBRANDO') sigue abierta. Con ddl_lock_timeout = 60 el DDL espera 60 s y vuelve a fallar, porque el cobro estaba abandonado. Por eso se termina la sesión 58 (su UPDATE se deshace) y el script de mantenimiento lleva ahora ddl_lock_timeout = 60, para que espere a los cobros normales en vez de fallar. En INC-804, las consultas leen el undo de la PDB: UNDO_L8 de 10 MB fijo, UNDO_RETENTION de 300 s, casi todo UNEXPIRED y un ORA-01555 en V$UNDOSTAT y en el alert log. El arreglo agranda el fichero a 200 MB con autoextensión hasta 2 GB y sube la retención a 2700 s (45 min), más que los 38 min del informe.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab8/evidencia con mi cabecera):** docs/bitacora/lab8/evidencia/incidentes/20261210T071444Z_INC-807_verificar.txt y docs/bitacora/lab8/evidencia/incidentes/20261210T071558Z_INC-804_verificar.txt (todo OK), con el resto de evidencias de los dos incidentes en la misma carpeta.
