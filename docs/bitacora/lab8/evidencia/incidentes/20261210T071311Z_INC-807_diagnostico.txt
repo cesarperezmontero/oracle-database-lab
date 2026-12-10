@@ -1,0 +1,67 @@
+== EVIDENCIA alumno=E018 hora=2026-12-10T07:13:12Z origen=INC-807_diagnostico
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-12-10T07:06:50 scn=8127164
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Thu Dec 10 07:13:12 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+07:13:12 E018 SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+07:13:12 E018 SYS@FREE> -- INC-807 · diagnóstico (PB-8 C): reproducir el fallo y ver quién tiene PAGO_PENDIENTE
+07:13:12 E018 SYS@FREE> ALTER SESSION SET CURRENT_SCHEMA = U8;
+
+Session altered.
+
+07:13:12 E018 SYS@FREE> SHOW PARAMETER ddl_lock_timeout
+
+NAME				     TYPE	 VALUE
+------------------------------------ ----------- ------------------------------
+ddl_lock_timeout		     integer	 0
+07:13:12 E018 SYS@FREE> -- 1) el script de mantenimiento tal cual (el DDL no espera por defecto)
+07:13:12 E018 SYS@FREE> ALTER TABLE pago_pendiente MODIFY (estado VARCHAR2(15));
+ALTER TABLE pago_pendiente MODIFY (estado VARCHAR2(15))
+*
+ERROR at line 1:
+ORA-00054: Failed to acquire a lock (Type: "TM", Name: "DML", Description: "Synchronizes accesses to an object") because it is currently held by another session. The resource being locked can be
+identified by 75726 ("Table") and 0 ("operation")
+Help: https://docs.oracle.com/error-help/db/ora-00054/
+
+
+07:13:12 E018 SYS@FREE> -- 2) quién tiene la tabla, en qué modo, desde cuándo y haciendo qué
+07:13:12 E018 SYS@FREE> COLUMN module FORMAT A10
+07:13:12 E018 SYS@FREE> COLUMN action FORMAT A16
+07:13:12 E018 SYS@FREE> COLUMN prev_sql FORMAT A60
+07:13:12 E018 SYS@FREE> SELECT lo.session_id AS sid, s.serial#, s.module, s.action, s.status, s.last_call_et AS seg_inactiva,
+07:13:12   2  	     DECODE(lo.locked_mode, 2, 'RS(2)', 3, 'RX(3)', 4, 'S(4)', 5, 'SRX(5)', 6, 'X(6)', lo.locked_mode) AS modo
+07:13:12   3  FROM   v$locked_object lo JOIN dba_objects o ON o.object_id = lo.object_id JOIN v$session s ON s.sid = lo.session_id
+07:13:12   4  WHERE  o.owner = 'U8' AND o.object_name = 'PAGO_PENDIENTE';
+
+       SID    SERIAL# MODULE	 ACTION 	  STATUS   SEG_INACTIVA MODO
+---------- ---------- ---------- ---------------- -------- ------------ ----------------------------------------
+	58	 6437 INC-807	 cobro		  INACTIVE	     25 RX(3)
+
+07:13:12 E018 SYS@FREE> SELECT s.sid, SUBSTR(q.sql_text, 1, 60) AS prev_sql
+07:13:12   2  FROM   v$session s LEFT JOIN v$sql q ON q.sql_id = s.prev_sql_id AND q.child_number = 0
+07:13:12   3  WHERE  s.module = 'INC-807';
+
+       SID PREV_SQL
+---------- ------------------------------------------------------------
+	58 UPDATE pago_pendiente SET estado = 'COBRANDO' WHERE id_pago
+
+07:13:12 E018 SYS@FREE> SELECT s.sid, t.start_time, t.used_urec, t.status FROM v$transaction t JOIN v$session s ON s.taddr = t.addr WHERE s.module = 'INC-807';
+
+       SID START_TIME		 USED_UREC STATUS
+---------- -------------------- ---------- ----------------
+	58 12/10/26 07:12:47		 1 ACTIVE
+
+07:13:12 E018 SYS@FREE> EXIT
+Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0

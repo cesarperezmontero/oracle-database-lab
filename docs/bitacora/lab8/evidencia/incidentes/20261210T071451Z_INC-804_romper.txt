@@ -1,0 +1,4 @@
+== EVIDENCIA alumno=E018 hora=2026-12-10T07:14:51Z origen=t8/INC-804_romper
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-12-10T07:06:50 scn=8127468
+== INC-804 · romper · alumno E018 · semilla 18
+Roto: el undo de la PDB se ha «optimizado». Los informes de cierre duran hasta 38 minutos.

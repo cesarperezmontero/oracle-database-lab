@@ -1,0 +1,33 @@
+== EVIDENCIA alumno=E018 hora=2026-12-10T07:14:42Z origen=INC-807_mantenimiento
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-12-10T07:06:50 scn=8127264
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Thu Dec 10 07:14:42 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+Last Successful login time: Thu Dec 10 2026 07:12:47 +00:00
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+07:14:42 E018 U8@//localhost/FREEPDB1> 07:14:42 E018 U8@//localhost/FREEPDB1> 07:14:42 E018 U8@//localhost/FREEPDB1> -- mantenimiento_807.sql · ventana del sábado: ampliar PAGO_PENDIENTE.ESTADO a 15 caracteres (ejecutar como U8)
+07:14:42 E018 U8@//localhost/FREEPDB1> ALTER SESSION SET ddl_lock_timeout = 60;
+
+Session altered.
+
+Elapsed: 00:00:00.00
+07:14:42 E018 U8@//localhost/FREEPDB1> ALTER TABLE pago_pendiente MODIFY (estado VARCHAR2(15));
+
+Table altered.
+
+Elapsed: 00:00:00.12
+07:14:42 E018 U8@//localhost/FREEPDB1> 
+DATA_LENGTH
+-----------
+	 15
+
+Elapsed: 00:00:00.20
+07:14:43 E018 U8@//localhost/FREEPDB1> Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
