@@ -102,3 +102,28 @@ Los archivos completos están en las evidencias `incidentes/…_INC-807_diagnost
 - **Propósito (para qué lo necesitaba):** romper mis dos incidentes, diagnosticarlos con el playbook PB-8 y las herramientas t8, arreglar el síntoma y la causa y dejar verificar en OK.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** en INC-807, el primer ALTER TABLE reproduce el ORA-00054: el DDL pide la tabla en exclusiva y no espera. V$LOCKED_OBJECT y V$SESSION dicen que la sesión 58 (INC-807 · cobro) tiene PAGO_PENDIENTE en RX(3), está INACTIVE y su transacción (un UPDATE a 'COBRANDO') sigue abierta. Con ddl_lock_timeout = 60 el DDL espera 60 s y vuelve a fallar, porque el cobro estaba abandonado. Por eso se termina la sesión 58 (su UPDATE se deshace) y el script de mantenimiento lleva ahora ddl_lock_timeout = 60, para que espere a los cobros normales en vez de fallar. En INC-804, las consultas leen el undo de la PDB: UNDO_L8 de 10 MB fijo, UNDO_RETENTION de 300 s, casi todo UNEXPIRED y un ORA-01555 en V$UNDOSTAT y en el alert log. El arreglo agranda el fichero a 200 MB con autoextensión hasta 2 GB y sube la retención a 2700 s (45 min), más que los 38 min del informe.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab8/evidencia con mi cabecera):** docs/bitacora/lab8/evidencia/incidentes/20261210T071444Z_INC-807_verificar.txt y docs/bitacora/lab8/evidencia/incidentes/20261210T071558Z_INC-804_verificar.txt (todo OK), con el resto de evidencias de los dos incidentes en la misma carpeta.
+
+## Entrada 5 · Parte E
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente
+cp ".../repo-kit/docs/plantillas/lab8-respuestas.md" docs/bitacora/lab8-respuestas.md   # mis respuestas, escritas por mí en esa copia
+bash scripts/lab8/09-verificacion-final.sh                                                # ensayo: 1 FALLO (objetos inválidos en U8)
+```
+```sql
+SELECT object_name, object_type, status FROM dba_objects WHERE owner = 'U8' AND status <> 'VALID';   -- L8_PAGAR INVALID
+ALTER PROCEDURE u8.l8_pagar COMPILE;
+SELECT COUNT(*) AS invalidos_u8 FROM dba_objects WHERE owner = 'U8' AND status <> 'VALID';           -- 0
+```
+```bash
+bash scripts/lab8/09-verificacion-final.sh | tee docs/bitacora/lab8/evidencia/09-verificacion-final.txt
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte E (E.1 y E.2).
+- **Propósito (para qué lo necesitaba):** pasar mis respuestas al archivo del repositorio, comprobar la entrega con la verificación final y corregir lo que fallara antes del PR.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** el cp copia al repositorio las respuestas que escribí. La primera verificación dio un FALLO: el procedimiento U8.L8_PAGAR estaba INVALID, porque depende de PAGO_PENDIENTE y un ALTER TABLE sobre esa tabla (el de INC-807 o el de C09) lo invalidó. La primera consulta lista los objetos no válidos de U8; ALTER PROCEDURE ... COMPILE lo vuelve a compilar sin errores y la última cuenta los inválidos (0). La verificación final vuelve a revisar el kit, las seis fases de los once casos, mis dos incidentes, que nadie espere y que no haya objetos inválidos, las respuestas, la higiene de Git y la autoría, y termina en TODO OK.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab8/evidencia con mi cabecera):** docs/bitacora/lab8/evidencia/incidentes/20261210T073634Z_INC-807_recompilar.txt y docs/bitacora/lab8/evidencia/09-verificacion-final.txt

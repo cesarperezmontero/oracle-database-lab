@@ -1,0 +1,39 @@
+== EVIDENCIA alumno=E018 hora=2026-12-10T07:36:35Z origen=INC-807_recompilar
+== EVIDENCIA contenedor=1798f1f0fffc dbid=1509902213 arranque=2026-12-10T07:06:50 scn=8130603
+
+SQL*Plus: Release 23.26.3.0.0 - Production on Thu Dec 10 07:36:35 2026
+Version 23.26.3.0.0
+
+Copyright (c) 1982, 2026, Oracle.  All rights reserved.
+
+
+Connected to:
+Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
+
+07:36:35 E018 SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+07:36:35 E018 SYS@FREE> -- INC-807 · efecto secundario: el ALTER TABLE sobre PAGO_PENDIENTE invalidó L8_PAGAR, que depende de ella
+07:36:35 E018 SYS@FREE> SELECT object_name, object_type, status FROM dba_objects WHERE owner = 'U8' AND status <> 'VALID';
+
+OBJECT_NAME															 OBJECT_TYPE		 STATUS
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------- -------
+L8_PAGAR															 PROCEDURE		 INVALID
+
+07:36:35 E018 SYS@FREE> ALTER PROCEDURE u8.l8_pagar COMPILE;
+
+Procedure altered.
+
+07:36:35 E018 SYS@FREE> SHOW ERRORS PROCEDURE u8.l8_pagar
+No errors.
+07:36:35 E018 SYS@FREE> SELECT COUNT(*) AS invalidos_u8 FROM dba_objects WHERE owner = 'U8' AND status <> 'VALID';
+
+INVALIDOS_U8
+------------
+	   0
+
+07:36:35 E018 SYS@FREE> EXIT
+Disconnected from Oracle AI Database 26ai Free Release 23.26.3.0.0 - Develop, Learn, and Run for Free
+Version 23.26.3.0.0
