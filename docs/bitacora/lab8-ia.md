@@ -50,3 +50,21 @@ done
 - **Propósito (para qué lo necesitaba):** provocar cada problema de bloqueos y de lectura consistente en mi base, diagnosticarlo con las vistas de Oracle, aplicar la solución y dejar la evidencia de las seis fases.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** el bucle lanza las seis fases de cada caso. provocar deja la base en el estado del problema (sesiones abiertas en segundo plano o el procedimiento defectuoso); entender reproduce el síntoma del usuario; diagnosticar consulta V$SESSION (BLOCKING_SESSION, ROW_WAIT_OBJ#), V$LOCK, V$LOCKED_OBJECT, el alert log y la traza del interbloqueo; solucionar aplica el arreglo (SAVEPOINT, KILL SESSION y MAX_IDLE_BLOCKER_TIME, FOR UPDATE ordenado, índice ONLINE en la FK, SKIP LOCKED y DDL_LOCK_TIMEOUT, SET TRANSACTION READ ONLY); validar lo comprueba con datos y observar resume y deja el banco como estaba. Los siete validar dieron todo OK (26 comprobaciones).
 - **Evidencia de ejecución (archivo de docs/bitacora/lab8/evidencia con mi cabecera):** docs/bitacora/lab8/evidencia/casos/ (de 20261210T065308Z_C13_provocar.txt a 20261210T065609Z_C14_observar.txt)
+
+## Entrada 3 · Parte C
+- **Herramienta:** Claude Code (Claude Opus 5.5), agente en la terminal de VS Code con acceso a WSL.
+- **Prompt (literal, copiado tal cual):**
+```text
+hecho
+```
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+```bash
+# Ejecutado por el agente (los scripts del kit, sin cambios): las seis fases de cada caso, en orden
+for c in C05 C06 C12 C15; do
+  for f in provocar entender diagnosticar solucionar validar observar; do caso8 $c $f; done
+done
+```
+- **Dónde lo usé (parte, script o pregunta):** Parte C (C05, C06, C12 y C15).
+- **Propósito (para qué lo necesitaba):** provocar en mi base los dos errores del undo (ORA-01555 y ORA-30036), una caída con SHUTDOWN ABORT y un borrado confirmado por error; medirlos con las vistas del undo y el alert log, arreglarlos y dejar la evidencia de las seis fases.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** el bucle lanza las seis fases de cada caso. En C05 y C06 el kit pone a la PDB un undo de 10 MB sin autoextensión (UNDO_L8); diagnosticar lee DBA_DATA_FILES, V$UNDOSTAT (SSOLDERRCNT, NOSPACEERRCNT), DBA_UNDO_EXTENTS por estado y el alert log; solucionar amplía el fichero a 200 MB con autoextensión (y en C05 sube UNDO_RETENTION a 1800 s); observar vuelve a UNDOTBS1. C12 confirma un cambio, deja otro sin confirmar, hace SHUTDOWN ABORT, lee el alert log y arranca con STARTUP (recuperación de la instancia). C15 recupera con INSERT ... SELECT ... AS OF SCN las filas borradas, mide el redo con TEMP_UNDO_ENABLED y cambia UNDO_TABLESPACE en caliente. Los cuatro validar dieron todo OK (12 comprobaciones). Las evidencias de C12 tomadas con la instancia parada (provocar, entender y diagnosticar) solo llevan el código de alumno en la cabecera, porque la hora, el contenedor, el DBID y el SCN se leen de la base.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab8/evidencia con mi cabecera):** docs/bitacora/lab8/evidencia/casos/ (de 20261210T070500Z_C05_provocar.txt a 20261210T070729Z_C15_observar.txt)
